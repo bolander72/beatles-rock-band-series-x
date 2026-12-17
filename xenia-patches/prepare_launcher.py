@@ -50,6 +50,16 @@ DECLARE_bool(skip_frontend);''')
 edit("src/xenia/app/emulator_window.cc",
      'DEFINE_bool(auto_check_updates, true,',
      'DEFINE_bool(auto_check_updates, false,')
+# Scan configured directories only on first discovery or in recovery. An
+# inherited skip_frontend setting must not send a normal tile boot to FileOpen.
+edit("xenia-canary-uwp/XeniaUWP.cpp",
+     '''  if (app->OnInitialize()) {
+    RefreshPaths();
+  } else {''',
+     '''  if (!app->OnInitialize()) {''')
+edit("src/xenia/app/emulator_window.cc",
+     '  if (!cvars::skip_frontend) {',
+     '  if (cvars::party_autolaunch || !cvars::skip_frontend) {')
 # Saved title restarts and explicit activation targets retain their precedence.
 edit("src/xenia/app/emulator_window.cc",
      '''  } else if (cvars::skip_frontend) {
@@ -175,10 +185,10 @@ edit("src/xenia/kernel/xam/xam_ui.cc", '''  return xeXamDispatchDialogAsync<ui::
 #endif
 }''')
 path = root / "xenia-canary-uwp/Package.appxmanifest"
-text = path.read_text().replace('Version="0.6.0.8"', 'Version="0.6.0.17"')
+text = path.read_text().replace('Version="0.6.0.8"', 'Version="0.6.0.18"')
 text = text.replace('Xenia Riffmaster Lab', 'The Beatles: Rock Band')
 text = text.replace('Local development', 'Community project')
 text = text.replace('  </Properties>', '    <uap:SupportedUsers>multiple</uap:SupportedUsers>\n  </Properties>')
 text = text.replace('  <Capabilities>', '  <Capabilities>\n    <uap:Capability Name="userAccountInformation" />')
 path.write_text(text)
-print("Prepared Beatles launcher 0.6.0.17: native console account selection, preserved local saves, direct startup")
+print("Prepared Beatles launcher 0.6.0.18: native console account selection, preserved local saves, direct startup")

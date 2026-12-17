@@ -1,6 +1,8 @@
 #include "riffmaster_full_mapping.h"
 #include "riffmaster_slots.h"
 #include "riffmaster_sensitivity.h"
+#include "riffmaster_sample.h"
+#include "riffmaster_mapping.h"
 #include <array>
 #include <cassert>
 using namespace xe::hid::riffmaster;
@@ -30,6 +32,31 @@ int main(){
  assert(DecodeFullReport(0x20,p.data(),p.size(),&state));assert(state.buttons==0xF101);
  p[5]=0;p[6]=3;p[0]=12;p[1]=2;
  assert(DecodeFullReport(0x20,p.data(),p.size(),&state));assert(state.buttons==0x3072);
+ // Exercise every standard label without a GameInput interface.
+ const int32_t labels[]={3,4,5,6,7,8,9,10,11,12,13,999};
+ const uint16_t expected[]={16,32,1,2,4,8,4096,8192,16384,32768,256,0};
+ GuitarSample sample;
+ assert(sample.Due(0));
+ for(size_t i=0;i<12;++i){
+  bool pressed[12]{};pressed[i]=true;
+  sample.Update(0,true,MapButtons(labels,pressed,12),nullptr,150);
+  assert(sample.connected && sample.state.buttons==expected[i]);
+ }
+ assert(!sample.Due(1999) && sample.Due(2000));
+ FullState payload{0x1001,234,1000};
+ sample.Update(2000,false,0,&payload,150);
+ assert(sample.state.buttons==0x1001 && sample.state.tilt==1500);
+ sample.Update(4000,true,0x2000,&payload,150);
+ assert(sample.state.buttons==0x3001);
+ sample.Update(6000,true,0,nullptr,150);
+ assert(sample.state.buttons==0 && sample.state.tilt==1500);
+ sample.Update(255000,true,0,nullptr,150);
+ assert(sample.state.tilt==0 && sample.state.whammy==-32768);
+ sample.Update(260000,false,0,&payload,150);
+ sample.Update(262000,false,0,nullptr,150);
+ assert(!sample.connected && !sample.Due(277999) && sample.Due(278000));
+ sample.Update(278000,true,0,nullptr,150);
+ assert(sample.state.tilt==0 && sample.state.buttons==0);
  SlotLayout slots;
  slots=PlanSlots(0,true,slots);assert(slots.guitar==0);
  slots=PlanSlots(1,true,slots);assert(slots.guitar==0 && slots.native[1]==0);

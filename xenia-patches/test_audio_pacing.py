@@ -47,6 +47,48 @@ int main() {
 #endif
   }
 #ifndef ORIGINAL
+  // Simulate eight hours of producer deadlines and a mixer consuming
+  // 10 ms batches on an independent clock. No wall-clock waits or PCM.
+  for (double skew : {-250.0, -62.5, 0.0, 62.5, 250.0}) {
+    time_scalar = 1;
+    Scheduler pump;
+    beatles::AudioDrift drift;
+    constexpr unsigned count = 5400000;
+    double pending = 256.0, next_mix = 5000.0, ratio = 1.0;
+    unsigned peak = 0, underruns = 0;
+    double first = 0, last = 0;
+    for (unsigned i = 0; i < count; ++i) {
+      // A late call every 1000 frames must not shift all future deadlines.
+      const uint64_t now = pump.clients_[0].next_pump_us + (i % 1000 == 999 ? 750 : 0);
+      pump.Advance(0, now);
+      while (next_mix <= static_cast<double>(now)) {
+        pending -= 480.0 * ratio;
+        if (pending < -0.001) ++underruns;
+        pending = std::max(0.0, pending);
+        next_mix += 10000.0 / (1.0 + skew / 1000000.0);
+      }
+      const unsigned queued = static_cast<unsigned>(std::ceil(pending / 256.0));
+      peak = std::max(peak, queued);
+      ratio = drift.Adjust(1.0f, 48000, 256, queued);
+      assert(std::fabs(ratio-1.0) <= 0.000751);
+      if (i >= 112500 && i < 123750) first += queued;
+      if (i >= count - 11250) last += queued;
+      pending += 256;
+    }
+    const double growth = (last-first) * 256.0 / (48.0 * 11250);
+    std::printf("8h skew=%+.1f ppm, peak=%u, underruns=%u, queue_delta_ms=%.4f\n",
+                skew, peak, underruns, growth);
+    assert(peak <= 4 && underruns == 0 && std::fabs(growth) < 0.5);
+    assert(pump.clients_[0].next_pump_us == 28800000000ULL);
+    assert(pump.clients_[0].next_pump_thirds == 0);
+  }
+  beatles::AudioDrift check;
+  for (int i=0; i<374; ++i) assert(check.Adjust(1,48000,256,63)==1);
+  assert(check.Adjust(1,48000,256,63)>1 && check.ppm()==750);
+  assert(check.Adjust(0.5f,48000,256,63)==0.5f && check.ppm()==0);
+  for (int i=0; i<750; ++i) assert(check.Adjust(1,44100,256,63)==1);
+  for (int i=0; i<750; ++i) assert(check.Adjust(1,48000,128,63)==1);
+  for (int i=0; i<750; ++i) assert(check.Adjust(1,48000,256,i%5==0 ? 3u : 2u)==1);
   Scheduler independent;
   for (unsigned n = 0; n < frames; ++n) {
     for (unsigned i = 0; i < 2; ++i) {
@@ -73,14 +115,16 @@ for label, source, header in (
     start = text.index('        const double scalar = xe::Clock::guest_time_scalar();')
     end = text.index(' + min_us;', start) + len(' + min_us;')
     body = text[start:end]
-    constant = re.search(r'kAudioPumpInterval = ([^;]+);', header.read_text())[1]
+    key = 'kAudioPumpInterval' if label == 'original' else 'kAudioPumpIntervalThirds'
+    constant = re.search(key + r' = ([^;]+);', header.read_text())[1]
     cpp = prefix + '#include <initializer_list>\nstruct Scheduler {\n'
-    cpp += 'static constexpr auto kAudioPumpInterval = ' + constant + ';\n'
-    cpp += 'struct Client {uint64_t next_pump_us = 0; double next_pump_fraction_us = 0;} clients_[2];\n'
+    cpp += 'static constexpr auto ' + key + ' = ' + constant + ';\n'
+    cpp += 'struct Client {uint64_t next_pump_us = 0; double next_pump_thirds = 0;} clients_[2];\n'
     cpp += 'void Advance(unsigned client_index, uint64_t now) { const auto earliest_pump_us = clients_[client_index].next_pump_us;\n'
     cpp += body + '\n}\n};\n' + main
     path = a.work / (label + '.cc')
-    path.write_text(cpp)
+    header_text = Path(__file__).with_name('audio_drift.h').read_text().replace('#pragma once', '')
+    path.write_text(header_text + cpp)
     exe = path.with_suffix('.exe' if a.compiler == 'cl' else '.test')
     defines = (['/DORIGINAL'] if a.compiler == 'cl' else ['-DORIGINAL']) if label == 'original' else []
     if a.compiler == 'cl':

@@ -42,7 +42,12 @@ struct Semaphore {
  bool Release(int count, void*) { available += count; assert(available <= 64); return true; }
 };
 WaitResult Wait(Event*, bool) { return WaitResult::kSuccess; }
-WaitResult Wait(Event*, bool, std::chrono::milliseconds) { return WaitResult::kTimeout; }
+unsigned interrupts = 0;
+WaitResult Wait(Event*, bool, std::chrono::milliseconds) {
+ if (!interrupts) return WaitResult::kTimeout;
+ --interrupts;
+ return WaitResult::kSuccess;
+}
 WaitResult Wait(Semaphore*, bool, std::chrono::milliseconds);
 void NanoSleepPrecise(uint64_t) {}
 }
@@ -69,12 +74,13 @@ struct Region { std::mutex m; auto Acquire() { return std::unique_lock<std::mute
 struct Fence { void Signal() {} };
 struct AudioSystem {
  static constexpr size_t kMaximumClientCount = 1;
+ static constexpr double kAudioPumpIntervalThirds = 16000.0;
  static constexpr uint64_t kAudioPumpInterval = 5333, kAudioIntervalSlack = 100;
  bool worker_running_ = true, stopping_ = false, paused_ = false;
  struct Client {
   bool in_use = true;
   uint64_t next_pump_us = 0;
-  double next_pump_fraction_us = 0;
+  double next_pump_thirds = 0;
   uint32_t callback = 1, wrapped_callback_arg = 1;
   std::mutex lock;
   Driver* driver = nullptr;
@@ -123,6 +129,24 @@ int main(int argc, char** argv) {
  if (scenario == "normal" || scenario == "full" || scenario == "multiple") processor.empty_prefix = 0;
  if (scenario == "full") driver.complete_immediately = false;
  if (scenario == "multiple") processor.frames_per_callback = 3;
+ if (scenario == "interrupted") {
+  // Simulated wakeups while waiting must not spend any of the 100 deadlines.
+  // Put the deadline far in the future. Wait and NanoSleep are test doubles.
+  const uint64_t start = uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
+      std::chrono::steady_clock::now().time_since_epoch()).count()) + 60000000;
+  system.clients_[0].next_pump_us = start;
+  processor.stop_after = 1;
+  xe::threading::interrupts = 100;
+  system.WorkerThreadMain();
+  assert(processor.calls == 1 && xe::threading::interrupts == 0);
+#ifdef ORIGINAL
+  assert(system.clients_[0].next_pump_us == start + 101 * 5333);
+#else
+  assert(system.clients_[0].next_pump_us == start + 5333);
+#endif
+  puts("Interrupted deadline accounting checked");
+  return 0;
+ }
  system.WorkerThreadMain();
  std::printf("%s callbacks=%u submitted=%u free_slots=%d queued=%u\n", scenario.c_str(), processor.calls, driver.submitted, driver.capacity->available, driver.queued);
  if (scenario == "full") {
@@ -161,7 +185,7 @@ for label, source_path in [('original', a.original), ('patched', a.patched)]:
     else:
         command = [a.compiler, '-std=c++17', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined', '-pthread', *(['-DORIGINAL'] if label == 'original' else []), str(path), '-o', str(exe)]
     subprocess.run(command, check=True)
-    scenarios = ['empty-loading', 'periodic-empty', 'normal', 'full']
+    scenarios = ['empty-loading', 'periodic-empty', 'normal', 'full', 'interrupted']
     if label == 'patched': scenarios += ['multiple']
     for scenario in scenarios:
         subprocess.run([str(exe.resolve()), scenario], check=True, timeout=10)

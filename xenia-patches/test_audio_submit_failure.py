@@ -51,6 +51,7 @@ struct Voice {
 };
 namespace conversion { void sequential_6_BE_to_interleaved_6_LE(float*,float*,uint32_t) {} }
 struct XAudio2AudioDriver {
+ beatles::AudioDrift drift_;
  Semaphore* semaphore_;
  uint32_t api_minor_version_=8, frame_count_=64, current_frame_=0;
  uint32_t frame_channels_=6, channel_samples_=256, frame_frequency_=48000;
@@ -98,7 +99,8 @@ for label, source_path in [('original', a.original), ('patched', a.patched)]:
     start = source.index('void XAudio2AudioDriver::SubmitFrame(float* frame) {')
     end = source.index('\nvoid XAudio2AudioDriver::Pause()', start)
     path = a.work / (label + '.cc')
-    path.write_text(prefix + source[start:end] + main)
+    header = Path(__file__).with_name('audio_drift.h').read_text().replace('#pragma once', '')
+    path.write_text(header + prefix + source[start:end] + main)
     exe = a.work / (label + ('.exe' if a.compiler == 'cl' else '.test'))
     if a.compiler == 'cl':
         command = ['cl', '/nologo', '/std:c++20', '/EHsc', '/W4', '/WX', *(['/DORIGINAL'] if label == 'original' else []), str(path), '/Fe:' + str(exe), '/Fo:' + str(path.with_suffix('.obj'))]

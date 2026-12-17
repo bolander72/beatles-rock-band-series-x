@@ -10,7 +10,7 @@ def edit(relative,old,new):
  assert s.count(old)==1,(relative,old[:100],s.count(old))
  p.write_text(s.replace(old,new))
 
-for name in ('riffinput.cpp','riffinput.def','riffmaster_mapping.h','riffmaster_full_mapping.h','riffmaster_slots.h','riffmaster_sensitivity.h'):
+for name in ('riffinput.cpp','riffinput.def','riffmaster_mapping.h','riffmaster_full_mapping.h','riffmaster_slots.h','riffmaster_sensitivity.h','riffmaster_sample.h'):
  shutil.copy2(patches/name,root/'xenia-canary-uwp'/name)
 shutil.copy2(patches.parent/'build/GameInput.h',root/'xenia-canary-uwp/GameInput.h')
 shutil.copy2(patches/'guitar_ui_release.h',root/'xenia-canary-uwp/guitar_ui_release.h')
@@ -46,6 +46,11 @@ target_link_libraries(riffinput PRIVATE windowsapp runtimeobject)
 target_link_options(riffinput PRIVATE /APPCONTAINER /DYNAMICBASE /NXCOMPAT)
 # Native C++/WinRT entry point and the shared upstream ImGui application.''')
 edit('xenia-canary-uwp/CMakeLists.txt','  windowsapp runtimeobject\n)','  windowsapp runtimeobject riffinput\n)')
+# The adapter caches absent devices. Avoid a second 1.1-second blind
+# period in Xenia after a single missed reading or controller reconnect.
+edit('src/xenia/hid/xinput/xinput_input_driver.cc',
+     'constexpr uint64_t SKIP_INVALID_CONTROLLER_TIME = 1100;',
+     'constexpr uint64_t SKIP_INVALID_CONTROLLER_TIME = 100;')
 # Prevent analog instrument sensors being mistaken for UI camera/navigation.
 edit('xenia-canary-uwp/XeniaUWP.cpp','    samples[i].gamepad = raw.gamepad;','''    samples[i].gamepad = raw.gamepad;
     if (samples[i].connected && s_input_system) {

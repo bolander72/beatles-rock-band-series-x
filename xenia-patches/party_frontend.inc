@@ -2,6 +2,7 @@
 // Included inside namespace xe::app in emulator_window.cc, Xbox build only.
 
 void EmulatorWindow::WinRTFrontendDialog::RefreshPartyGames() {
+  UWP::RefreshPaths();
   party_games_.clear();
   beatles::AddCandidate(party_games_, cvars::party_game);
   beatles::AddCandidate(party_games_, beatles::kDefaultGame);
@@ -18,13 +19,15 @@ void EmulatorWindow::WinRTFrontendDialog::RefreshPartyGames() {
 }
 
 bool EmulatorWindow::WinRTFrontendDialog::LaunchPartyGame(bool automatic) {
-  if (!party_scanned_) RefreshPartyGames();
   // A UWP App has too little memory for this game. Show setup, not an EDRAM crash.
   if (winrt::Windows::System::MemoryManager::AppMemoryUsageLimit() <
       uint64_t(4) * 1024 * 1024 * 1024) {
     party_status_ = "Set App type to Game in Dev Home, then reopen this launcher.";
     return false;
   }
+  // A remembered copy needs only one title check. On failure the next
+  // draw discovers recovery choices without silently switching game copies.
+  if (!party_scanned_ && cvars::party_game.empty()) RefreshPartyGames();
   const auto target = beatles::ChooseGame(cvars::party_game, party_games_);
   if (target.empty()) {
     party_status_ = cvars::party_game.empty()
@@ -32,10 +35,12 @@ bool EmulatorWindow::WinRTFrontendDialog::LaunchPartyGame(bool automatic) {
         : "The saved game could not be found. Reconnect its drive or choose a copy below.";
     return false;
   }
-  auto* saved = dynamic_cast<cvar::ConfigVar<std::string>*>(
-      cvar::ConfigVars->at("party_game"));
-  saved->SetConfigValue(target);
-  config::SaveConfig();
+  if (!automatic || target != cvars::party_game) {
+    auto* saved = dynamic_cast<cvar::ConfigVar<std::string>*>(
+        cvar::ConfigVars->at("party_game"));
+    saved->SetConfigValue(target);
+    config::SaveConfig();
+  }
   XELOGI("Beatles launcher: opening verified title 454108B1");
   const auto result = emulator_window_.RunTitle(std::filesystem::u8path(target));
   if (result != X_STATUS_SUCCESS) {
@@ -127,7 +132,7 @@ void EmulatorWindow::WinRTFrontendDialog::DrawPartyLauncher(ImGuiIO& io) {
   }
   ImGui::SameLine();
   if (ImGui::Button("Refresh", ImVec2(180 * scale, 54 * scale))) {
-    UWP::RefreshPaths(); RefreshPartyGames(); party_focus_ = true;
+    RefreshPartyGames(); party_focus_ = true;
   }
   if (ImGui::Button("Advanced settings  [Yellow / Y]", ImVec2(-1, 54 * scale)) ||
       (accepts_input && ImGui::IsKeyPressed(ImGuiKey_GamepadFaceUp, false))) {
