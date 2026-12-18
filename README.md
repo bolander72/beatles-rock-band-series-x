@@ -6,7 +6,7 @@ Play your own Xbox 360 copy of **The Beatles: Rock Band** on Xbox Series X in **
 
 Once you've set up the game and your local save profile, open **The Beatles: Rock Band** in Dev Home to go straight into the game. The launcher remembers your game folder and skips the emulator library. If a file is missing or more than one copy is found, a recovery screen lets you choose the right folder.
 
-[Installation guide](docs/INSTALL.md) · [Instrument compatibility](docs/COMPATIBILITY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+[Setup website](https://beatles.boland.co/) · [Download the desktop preview](https://github.com/bolander72/beatles-rock-band-series-x/releases/tag/setup-v0.2.1) · [Manual installation](docs/INSTALL.md) · [Instrument compatibility](docs/COMPATIBILITY.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
 ## Current status
 
@@ -37,7 +37,7 @@ Beatles-Rock-Band/
 
 ## Install and play
 
-**Desktop setup preview for Mac and Windows** · Follow the [Beatles Setup guide](tools/installer/README.md). Enable Device Portal in Dev Home and open the setup app on the same home network. It looks for your Xbox automatically. Confirm your console, choose your ISO or extracted folder and click **Install on Xbox**. If discovery is blocked, enter the address shown under **Remote access**. This preview has not yet been verified on a physical Xbox.
+**Desktop setup preview for Mac, Windows and Ubuntu 24.04 x64** · Follow the [Beatles Setup guide](tools/installer/README.md). Enable Device Portal in Dev Home and open the setup app on the same home network. It looks for your Xbox automatically. Confirm your console, choose your ISO or extracted folder and click **Install on Xbox**. If discovery is blocked, enter the address shown under **Remote access**. This preview has not yet been verified on a physical Xbox.
 
 ### Manual installation
 
@@ -62,6 +62,12 @@ In **Device Portal → File explorer → DevelopmentFiles**, upload the generate
 ## Instrument support
 
 One Xbox Riffmaster has been tested with all five frets, strum, Menu/View, whammy and tilt. Independent second-guitar routing and microphone capture are unavailable. Drums, online play and DLC remain unverified. The launcher does not add Series X driver support for legacy Xbox 360 USB instruments.
+
+## Help out
+
+[Give your coding agent the contributor guide](https://beatles.boland.co/#contribute) or [read it in this repository](site/protocol.txt). You can also [report an issue](https://github.com/bolander72/beatles-rock-band-series-x/issues). Share the setup version, instrument and steps to reproduce. Keep personal information, game files and logs private.
+
+The landing page is a static site in `site/`. Preview it with `python3 -m http.server 8000 --bind 127.0.0.1 --directory site`. Deploy only that directory. The downloads point at a pinned preview release. Update the three filenames, release notes link, version labels and agent guide together when publishing a new version.
 
 ## Build and source
 

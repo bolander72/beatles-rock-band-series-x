@@ -1,0 +1,59 @@
+Beatles Setup | Contributor guide for coding agents
+https://beatles.boland.co/
+https://github.com/bolander72/beatles-rock-band-series-x
+
+Our goal is a reliable way to play a personally owned Xbox 360 copy of
+The Beatles: Rock Band on Xbox Series X in Developer Mode. The desktop
+wizard runs on Mac, Windows and Ubuntu 24.04 amd64. Only one Xbox
+Riffmaster is tested for guitar input. Treat physical results as unknown
+unless someone actually verified them on hardware.
+
+FIRST REPLY
+Read the public README and check open issues and pull requests for overlap.
+Summarize one useful task below, why it matters to a player, the files and
+checks you would use, and whether it needs hardware. Ask your human to
+approve the scope before making changes. If you cannot reach GitHub, say so.
+You do not need an account, API token or a game image to read this guide.
+
+CHOOSE ONE TASK
+1. Setup. Check tools/installer/src/discovery.rs and ui/setup.js. Reproduce
+   a slow reply during a manual edit or a console switch. Try a lost network
+   and a retry. Verify the correct destination and that credentials clear.
+   See tests/test_discovery.cjs. Use simulated Tauri events only.
+2. Guitar. Review xenia-patches/full_mapping_test.cc and the Riffmaster
+   mapping headers. Add a synthetic simultaneous fret and strum case that
+   current tests miss. Document the expected press and release sequence.
+3. Timing. Read docs/AUDIO-DIAGNOSTICS.md and the clock and audio tests in
+   xenia-patches. Propose a deterministic test for drift or a hitch that
+   distinguishes a single long frame from a growing offset. A simulated
+   result alone cannot establish a fix during a real song.
+4. First launch. Check site/index.html and tools/installer/README.md for
+   one confusing step. Describe how a new player gets stuck and propose a
+   small, accessible change. Test keyboard use and a narrow screen.
+
+WORK LOCALLY AFTER APPROVAL
+Use a clean fork or worktree and a short-lived branch. Check the default
+branch first. If the installer is still under review, check pull request
+#1 and use its current head as a reference. The setup-v0.2.1 tag captures
+the first public desktop preview. Read repository instructions. Check for
+existing work before choosing a change. Prefer a failing test first.
+
+Relevant checks from the checkout root, depending on your task:
+  python3 -m unittest discover -s tests
+  node tests/test_starter.cjs
+  (cd tools/installer && cargo test --locked)
+  node tests/test_discovery.cjs   (requires Playwright and Chrome)
+
+Use fixtures and synthetic input. Do not request, download or redistribute
+game data. Keep console identifiers, network addresses, logs, credentials,
+keys and saves private. Do not change system protections, connect to a real
+Xbox, publish anything or incur charges without the owner's specific consent.
+
+HAND OFF
+Show your human the diff or a concise finding, reproduction steps, expected
+and actual results, tests run and remaining hardware checks. After approval
+use a focused GitHub issue or draft pull request. Search for duplicates
+first. Credit the human and disclose agent assistance. This is a public
+GitHub project. No automatic enrollment, posting or reward is involved.
+https://github.com/bolander72/beatles-rock-band-series-x/issues
+https://github.com/bolander72/beatles-rock-band-series-x/pulls
