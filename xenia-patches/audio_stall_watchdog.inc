@@ -54,7 +54,9 @@ void AudioSystem::DiagnosticWatchdogMain() {
     record.flags = static_cast<uint64_t>(worker_thread_->thread()->system_id()) << 32;
     const bool waiting = phase == 6 && beatles::audio_wait_trace.Snapshot(record);
     if (now_ms >= next_heartbeat) {
-      if (!write(record)) break;
+      auto heartbeat = record;
+      beatles::DrainFrameTiming(heartbeat.pcs);
+      if (!write(heartbeat)) break;
       next_heartbeat = now_ms + 1000;
     }
     if (!policy.Tick(now_ms, progress, running && !paused && phase != 2 && !waiting)) continue;

@@ -1,0 +1,66 @@
+"""Summarize private frame interval counters without exporting addresses or logs."""
+import argparse
+import json
+import struct
+
+RECORD = struct.Struct('<4I80Q')
+STAGES = ['vblank', 'swap', 'present']
+
+
+def summarize(stream, start=0, end=float('inf')):
+    samples = []
+    epoch = last = None
+    while True:
+        raw = stream.read(RECORD.size)
+        if len(raw) < RECORD.size:
+            break  # Live files can have an incomplete tail.
+        row = RECORD.unpack(raw)
+        if row[:2] != (0x57425242, 1) or row[3] != RECORD.size:
+            raise ValueError('Unsupported heartbeat file')
+        if row[2] != 1:
+            continue
+        now = row[4]
+        if epoch is None:
+            epoch = last = now
+            continue
+        if now <= last:
+            raise ValueError('Time reset. Use one launch per file.')
+        time = (now - epoch) / 1000
+        if time > end:
+            break
+        if (last - epoch) / 1000 >= start and row[32] == 0x46524D31:
+            samples.append((time, (now - last) / 1000, row[33:52]))
+        last = now
+    if not samples:
+        raise ValueError('No complete frame intervals in range. Requires version 20 or newer with diagnostics enabled.')
+    span = sum(s[1] for s in samples)
+    result = dict(seconds=round(span, 3), intervals=len(samples),
+                  skipped_draws=sum(s[2][-1] for s in samples))
+    for index, name in enumerate(STAGES):
+        i = index * 6
+        fields = [s[2][i:i+6] for s in samples]
+        columns = list(zip(*fields))
+        result[name] = dict(calls_per_second=round(sum(columns[0])/span, 3),
+                            max_gap_ms=max(columns[1])/1000,
+                            max_cost_ms=max(columns[2])/1000,
+                            gaps_over_25ms=sum(columns[3]),
+                            gaps_over_42ms=sum(columns[4]),
+                            gaps_over_80ms=sum(columns[5]),
+                            empty_intervals=columns[0].count(0))
+    result['worst_present_intervals'] = [
+        dict(end_s=t, peak_gaps_ms=[r[i]/1000 for i in (1, 7, 13)],
+             peak_cost_ms=[r[i]/1000 for i in (2, 8, 14)], skipped_draws=r[18])
+        for t, _, r in sorted(samples, key=lambda s: s[2][13], reverse=True)[:5]]
+    return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('trace', type=argparse.FileType('rb'))
+    parser.add_argument('--start', type=float, default=0)
+    parser.add_argument('--end', type=float, default=float('inf'))
+    args = parser.parse_args()
+    try:
+        print(json.dumps(summarize(args.trace, args.start, args.end), indent=2))
+    except ValueError as error:
+        parser.error(str(error))

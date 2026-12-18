@@ -17,7 +17,7 @@ tracked = subprocess.check_output(
 files = {Path(n.decode()) for n in tracked.split(b'\0') if n}
 files.update(Path('xenia-canary-uwp') / n for n in (
     'riffinput.cpp', 'riffinput.def', 'riffmaster_mapping.h',
-    'audio_drift.h', 'riffmaster_sample.h',
+    'frame_pacing.h', 'audio_drift.h', 'riffmaster_sample.h',
     'riffmaster_full_mapping.h', 'riffmaster_slots.h', 'riffmaster_sensitivity.h',
     'guitar_ui_release.h', 'party_launch.h', 'party_frontend.inc',
     'console_accounts.h', 'console_accounts.cc', 'console_profiles.h',
