@@ -45,6 +45,27 @@ def build_macos(root):
     return resources
 
 
+def verify_macos_zip(archive):
+    # Verify the files a user gets after Finder-style extraction, including
+    # executable permissions and the two sealed Xbox packages.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        run('ditto', '-x', '-k', archive.resolve(), root)
+        app = root / (NAME + '.app')
+        exe = app / 'Contents/MacOS/beatles-setup'
+        if not exe.is_file() or not os.access(exe, os.X_OK):
+            raise ValueError('Missing or non-executable Mac application')
+        archs = subprocess.check_output(['lipo', '-archs', exe], text=True).split()
+        if not {'x86_64', 'arm64'}.issubset(archs):
+            raise ValueError('The Mac application must support Intel and Apple silicon')
+        run('codesign', '--verify', '--strict', '--deep', '--all-architectures', app)
+        for name in (APP, RUNTIME):
+            if digest(app / 'Contents/Resources/payload' / name) != EXPECTED[name]:
+                raise ValueError('Extracted Xbox package verification failed')
+        if digest(root / 'Start Here.html') != digest(SRC / 'mac-first-open.html'):
+            raise ValueError('Mac first-open guide verification failed')
+
+
 def build(incoming, out, windows_exe=None):
     for name, expected in EXPECTED.items():
         if digest(incoming / name) != expected:
@@ -55,7 +76,8 @@ def build(incoming, out, windows_exe=None):
     if target.exists():
         raise ValueError('Choose a new output directory.')
     with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
+        root = Path(tmp) / 'contents'
+        root.mkdir()
         if system == 'Mac':
             resources = build_macos(root)
         else:
@@ -76,6 +98,9 @@ def build(incoming, out, windows_exe=None):
             run('codesign', '--verify', '--strict', '--deep', app)
         about = root / 'About'
         about.mkdir()
+        if system == 'Mac':
+            shutil.copyfile(SRC / 'mac-first-open.html', root / 'Start Here.html')
+            shutil.copyfile(SRC / 'icons/record.svg', about / 'record.svg')
         for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'BUILD.txt'):
             shutil.copyfile(incoming / name, about / name)
         shutil.copyfile(TOOLS.parent / 'LICENSE', about / 'Setup-LICENSE.txt')
@@ -85,16 +110,23 @@ def build(incoming, out, windows_exe=None):
             'Keep corresponding-source.tar.gz and network-setup-source.zip available alongside this preview.\n'
             'Launcher build https://github.com/bolander72/beatles-rock-band-series-x/actions/runs/50218075859\n'
             'Source SHA-256 ' + EXPECTED[SOURCE] + '\n')
-        with zipfile.ZipFile(target, 'x', zipfile.ZIP_DEFLATED, compresslevel=3) as z:
+        # Publish the ZIP only once all checks on the archive pass.
+        staged = Path(tmp) / 'kit.zip'
+        with zipfile.ZipFile(staged, 'x', zipfile.ZIP_DEFLATED, compresslevel=3) as z:
             for file in sorted(root.rglob('*')):
                 if file.is_file():
                     z.write(file, file.relative_to(root))
-        with zipfile.ZipFile(target) as z:
+        with zipfile.ZipFile(staged) as z:
             if z.testzip() is not None:
                 raise ValueError('Package verification failed')
+        if system == 'Mac':
+            verify_macos_zip(staged)
+        with staged.open('rb') as src, target.open('xb') as dst:
+            shutil.copyfileobj(src, dst)
 
     source = out / 'network-setup-source.zip'
-    files = [SRC / n for n in ['Cargo.toml', 'Cargo.lock', 'tauri.conf.json', 'build.rs', 'README.md']]
+    files = [SRC / n for n in ['Cargo.toml', 'Cargo.lock', 'tauri.conf.json', 'build.rs', 'README.md',
+                              'mac-first-open.html']]
     for folder in ('src', 'icons', 'ui'):
         files.extend(p for p in sorted((SRC / folder).rglob('*')) if p.is_file()
                      and p.suffix in {'.rs', '.png', '.ico', '.icns', '.svg', '.css', '.html', '.js'})

@@ -5,12 +5,18 @@ The Tauri 2 app installs the **0.6.0.22 preview** of the Xbox Series X launcher.
 ## Install
 
 1. Enable Developer Mode and open **Dev Home → Remote access → Device Portal**. Fully quit the game. Use a trusted home network, check free developer storage and back up existing saves.
-2. Unzip the kit and open **Beatles Setup**. On Windows keep the payload folder next to the executable. Windows needs the WebView2 runtime. The preview has no publisher signature or notarization. Keep OS protections enabled if a computer blocks it.
+2. Unzip the kit. On Mac, open **Start Here.html** for first-launch help, then move **Beatles Setup** to Applications and open it. On Windows, keep the payload folder next to the executable and open **Beatles Setup**. Windows needs the WebView2 runtime. The preview has no publisher signature or notarization.
 3. Allow local network access if prompted. Setup selects a single available Xbox automatically. If several appear, choose yours. Check the address against Dev Home and use **View certificate** to confirm the fingerprint before sending files or entering your **Portal login**. Use only the credentials you set in Dev Home.
 4. Select your own Xbox 360 ISO or the folder containing default.xex and gen. For launcher updates the existing game option checks DevelopmentFiles/Games/xbox360/Beatles-Rock-Band. Click **Install on Xbox** and keep the computer awake.
 5. Once registration is confirmed, check **View → Details → App type → Game** on the tile. Connect your Xbox Riffmaster receiver and open the game.
 
 Only the chosen folder or image is read for game data. Choose a folder dedicated to the game. Setup checks the title ID and required files, then skips existing files matching by name and size. It checks uploaded lengths, which cannot prove byte-for-byte integrity. It sends the executable last. Stop requests take effect between files. To resume, select the same source again. If a partial Xbox file differs in size, back up the existing folder and inspect it in Device Portal. Setup will not replace it or remove saves.
+
+## First launch on Mac
+
+The Mac kit uses an ad hoc signature. The packager checks both architectures, the app signature and the Xbox packages after extracting the ZIP. These checks do not verify the publisher.
+
+If macOS reports damage or malware, stop and check the download source. If the only issue is that macOS cannot verify the developer and you trust this copy, use the **Open Privacy & Security** button in **Start Here.html** or go to **System Settings → Privacy & Security**. Under **Security**, look for **Beatles Setup** and choose **Open Anyway** if offered. Confirm on your Mac. A new build can prompt again. See [Apple’s first-open instructions](https://support.apple.com/en-us/102445).
 
 ## If no console appears
 
