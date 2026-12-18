@@ -1,4 +1,4 @@
-// Copyright 2026 Beatles Rock Band Launcher contributors. BSD-3-Clause.
+// Copyright 2026 Beatles Rock Band Launcher contributors. MIT.
 #pragma once
 #include <array>
 #include <cstdint>

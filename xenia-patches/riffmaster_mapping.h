@@ -1,4 +1,4 @@
-// Riffmaster test bridge. BSD-3-Clause, same terms as Xenia.
+// Riffmaster test bridge. MIT.
 #pragma once
 #include <cstddef>
 #include <cstdint>

@@ -1,4 +1,4 @@
-// BSD-3-Clause. Bounded opt-in audio stall diagnostics; no audio recording.
+// MIT. Bounded opt-in audio stall diagnostics; no audio recording.
 #pragma once
 #include <cstdint>
 

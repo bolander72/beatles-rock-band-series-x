@@ -3,7 +3,7 @@ name = "beatles-setup"
 version = "0.2.0"
 edition = "2021"
 rust-version = "1.90"
-license = "BSD-3-Clause"
+license = "MIT"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

@@ -1,4 +1,4 @@
-// BSD-3-Clause. Only the UI-release neutral check ignores guitar sensor axes.
+// MIT. Only the UI-release neutral check ignores guitar sensor axes.
 #pragma once
 #include "guest_input_capture.h"
 namespace UWP {

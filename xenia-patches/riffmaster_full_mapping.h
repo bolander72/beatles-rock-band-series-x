@@ -1,4 +1,4 @@
-// BSD-3-Clause. Decode a Riffmaster 0x20 GIP payload, without its USB header.
+// MIT. Decode a Riffmaster 0x20 GIP payload, without its USB header.
 #pragma once
 #include <cstddef>
 #include <cstdint>

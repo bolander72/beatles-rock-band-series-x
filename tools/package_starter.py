@@ -42,6 +42,7 @@ def build(incoming, output):
             z.write(incoming / name, 'Xbox/' + name)
         for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'BUILD.txt'):
             z.write(incoming / name, 'About/' + name)
+        z.write(Path(__file__).resolve().parents[1] / 'LICENSE', 'About/Starter-LICENSE.txt')
         z.writestr('About/SOURCE.txt',
                    'This is a local test preview. Keep corresponding-source.tar.gz available '
                    'alongside the starter ZIP. The setup page is its own source.\n'

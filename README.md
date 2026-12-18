@@ -77,4 +77,6 @@ The build runs the instrument mapping, player-slot, tilt, audio-race, input-rele
 
 Built on the work of the [Xenia project](https://github.com/xenia-project/xenia), [Xenia Canary](https://github.com/xenia-canary/xenia-canary), and [DanP142's Xbox UWP port](https://github.com/danprice142/xenia-canary-uwp). Instrument research includes [RB4InstrumentMapper](https://github.com/TheNathannator/RB4InstrumentMapper) and [riffmaster-rgh360](https://github.com/Durg5/riffmaster-rgh360).
 
+The original code in this repository is available under the [MIT License](LICENSE). Xenia and other dependencies retain their own licenses. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
 The [promotional artwork](artwork/README.md) is separate from the code license. This project is not affiliated with or endorsed by Microsoft, Xbox, Harmonix, EA, PDP, or the Beatles rights holders. Product names identify the software and hardware involved; no endorsement is implied.

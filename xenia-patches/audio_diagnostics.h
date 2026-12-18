@@ -1,4 +1,4 @@
-// BSD-3-Clause. Opt-in local metadata; never changes game settings or saves.
+// MIT. Opt-in local metadata; never changes game settings or saves.
 #pragma once
 #include <chrono>
 #include <cstdint>

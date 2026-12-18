@@ -1,4 +1,4 @@
-// BSD-3-Clause. Actual ImGui launcher code with host API doubles; no game content.
+// MIT. Actual ImGui launcher code with host API doubles; no game content.
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "party_launch.h"

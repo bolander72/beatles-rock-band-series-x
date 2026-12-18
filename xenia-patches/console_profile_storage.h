@@ -1,4 +1,4 @@
-// BSD-3-Clause. WinRT transactional storage for local console/save bindings.
+// MIT. WinRT transactional storage for local console/save bindings.
 #pragma once
 #include "console_profiles.h"
 #include <windows.h>

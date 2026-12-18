@@ -77,6 +77,7 @@ def build(incoming, out, windows_exe=None):
         about.mkdir()
         for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'BUILD.txt'):
             shutil.copyfile(incoming / name, about / name)
+        shutil.copyfile(TOOLS.parent / 'LICENSE', about / 'Setup-LICENSE.txt')
         shutil.copyfile(TOOLS.parent / 'artwork/README.md', about / 'Artwork.md')
         shutil.copyfile(SRC / 'README.md', about / 'Setup.md')
         (about / 'SOURCE.txt').write_text(
@@ -97,7 +98,8 @@ def build(incoming, out, windows_exe=None):
         files.extend(p for p in sorted((SRC / folder).rglob('*')) if p.is_file()
                      and p.suffix in {'.rs', '.png', '.ico', '.icns', '.svg', '.css', '.html', '.js'})
     files.extend([TOOLS / 'package_network.py', TOOLS / 'package_starter.py',
-                  TOOLS.parent / 'LICENSE', TOOLS.parent / 'artwork/README.md'])
+                  TOOLS.parent / 'LICENSE', TOOLS.parent / 'THIRD_PARTY_NOTICES.md',
+                  TOOLS.parent / 'artwork/README.md'])
     with zipfile.ZipFile(source, 'w', zipfile.ZIP_DEFLATED) as z:
         for file in files:
             z.write(file, file.relative_to(TOOLS.parent))

@@ -1,4 +1,4 @@
-// BSD-3-Clause. Keep an instrument's guest slot stable as native pads join.
+// MIT. Keep an instrument's guest slot stable as native pads join.
 #pragma once
 #include <array>
 #include <cstdint>
