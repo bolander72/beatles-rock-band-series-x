@@ -176,6 +176,18 @@ fn finish(app: AppHandle) {
 }
 
 fn main() {
+    let context = tauri::generate_context!();
+    #[cfg(target_os = "linux")]
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--verify-kit")
+    {
+        let resources =
+            tauri::utils::platform::resource_dir(context.package_info(), &Default::default())
+                .expect("Could not locate packaged resources");
+        portal::verify_kit(&resources.join("payload")).expect("Invalid Linux setup kit");
+        return;
+    }
     tauri::Builder::default()
         .manage(Session::default())
         .invoke_handler(tauri::generate_handler![
@@ -188,6 +200,6 @@ fn main() {
                 }
             }
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("Could not open Beatles Setup")
 }

@@ -130,7 +130,7 @@ def build(incoming, out, windows_exe=None):
     for folder in ('src', 'icons', 'ui'):
         files.extend(p for p in sorted((SRC / folder).rglob('*')) if p.is_file()
                      and p.suffix in {'.rs', '.png', '.ico', '.icns', '.svg', '.css', '.html', '.js'})
-    files.extend([TOOLS / 'package_network.py', TOOLS / 'package_starter.py',
+    files.extend([TOOLS / 'package_network.py', TOOLS / 'package_starter.py', TOOLS / 'package_linux.py',
                   TOOLS.parent / 'LICENSE', TOOLS.parent / 'THIRD_PARTY_NOTICES.md',
                   TOOLS.parent / 'artwork/README.md'])
     with zipfile.ZipFile(source, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -140,7 +140,8 @@ def build(incoming, out, windows_exe=None):
         shutil.copyfile(incoming / SOURCE, out / SOURCE)
     if digest(out / SOURCE) != EXPECTED[SOURCE]:
         raise ValueError('Source copy verification failed')
-    artifacts = [*sorted(out.glob('Beatles-Setup-Tauri-*.zip')), source, out / SOURCE]
+    artifacts = [*sorted(out.glob('Beatles-Setup-Tauri-*.zip')),
+                 *sorted(out.glob('beatles-setup_*_amd64.deb')), source, out / SOURCE]
     (out / 'SHA256SUMS.txt').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in artifacts))
     print(f'Verified {target} ({target.stat().st_size:,} bytes)')
 

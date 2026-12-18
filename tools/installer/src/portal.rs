@@ -267,6 +267,13 @@ fn package(dir: &Path, name: &str, expected: &str) -> Result<Part> {
     Ok(part(name, f, len))
 }
 
+#[cfg(target_os = "linux")]
+pub fn verify_kit(dir: &Path) -> Result<()> {
+    package(dir, APP, APP_HASH)?;
+    package(dir, LIB, LIB_HASH)?;
+    Ok(())
+}
+
 impl Portal {
     pub fn new(addr: SocketAddr, pin: String, user: String, password: String) -> Result<Self> {
         if pin.len() != 64 {
