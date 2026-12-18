@@ -1,4 +1,4 @@
-// BSD-3-Clause. Preserve legacy per-user state when moving to a multi-user app.
+// MIT. Preserve legacy per-user state when moving to a multi-user app.
 #pragma once
 #include "console_profiles.h"
 #include <algorithm>

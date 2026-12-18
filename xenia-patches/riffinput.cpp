@@ -1,4 +1,4 @@
-// BSD-3-Clause. Small packaged input adapter for the existing Xenia release.
+// MIT. Small packaged input adapter for the existing Xenia release.
 #define NOMINMAX
 #include <windows.h>
 #include <xinput.h>

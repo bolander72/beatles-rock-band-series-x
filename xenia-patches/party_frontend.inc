@@ -1,4 +1,4 @@
-// Copyright 2026 Beatles Rock Band Launcher contributors. BSD-3-Clause.
+// Copyright 2026 Beatles Rock Band Launcher contributors. MIT.
 // Included inside namespace xe::app in emulator_window.cc, Xbox build only.
 
 void EmulatorWindow::WinRTFrontendDialog::RefreshPartyGames() {

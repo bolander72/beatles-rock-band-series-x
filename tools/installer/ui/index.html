@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Beatles: Rock Band — Xbox Setup</title>
+<link rel="stylesheet" href="setup.css"><script defer src="setup.js"></script></head>
+<body>
+<aside aria-label="The Beatles: Rock Band">
+<svg class="stripes" viewBox="0 0 400 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><path id="curve" d="M-45 216H72Q230 216 230 58V-40 M182 740V638Q182 504 316 504H470"/></defs>
+<g fill="none"><use href="#curve" stroke="#132f31" stroke-width="198"/>
+<use href="#curve" stroke="#e45734" stroke-width="144"/><use href="#curve" stroke="#f59f42" stroke-width="92"/>
+<use href="#curve" stroke="#ffe1a2" stroke-width="40"/><use href="#curve" stroke="#237873" stroke-width="0"/></g>
+</svg>
+<div class="print"><span>STEREO</span><span>33 ⅓ RPM</span></div>
+<div class="album">
+ <div class="vinyl"><div class="label"><i></i></div></div>
+ <div class="sleeve"><img src="cover.png" draggable="false" alt="The Beatles: Rock Band"></div>
+</div>
+<div class="catalog"><span>LAUNCHER</span><b>0.6.0.22</b></div>
+<div class="grain"></div>
+</aside>
+<main>
+<header><span class="platform"><svg viewBox="0 0 34 20" width="32" height="22" aria-hidden="true"><path stroke="currentColor" stroke-linecap="round" stroke-width="3" d="M2 9v2m5-6v10m5-13v16m5-12v8m5-10v12m5-9v6m5-4v2"/></svg> Xbox Series X</span>
+<button id="help" class="link"><i data-icon="help"></i> Setup help</button></header>
+<section id="setup">
+<h1>Set up your Xbox</h1>
+<p class="subtitle">Keep Dev Home open and the game closed. Connect both devices to the same network.</p>
+<div class="block">
+<div class="inline"><strong>Your Xbox</strong><span role="status" id="network"></span></div>
+<div class="field"><i data-icon="console"></i>
+<span id="searching">Looking for consoles nearby…</span>
+<select id="consoles" aria-label="Choose your Xbox" hidden></select>
+<input hidden id="address" aria-label="Console address from Dev Home, Remote access" placeholder="192.168.1.30:11443" autocapitalize="off" autocomplete="off" spellcheck="false">
+<button id="retry" title="Retry connection" aria-label="Retry connection" hidden><i data-icon="retry"></i></button>
+<button id="scan" title="Find Xbox again" aria-label="Find Xbox again" hidden><i data-icon="retry"></i></button></div>
+<div class="inline detail"><button class="link" id="manual">Enter address manually</button><span id="hint" hidden>Dev Home → Remote access</span>
+<button class="link" id="auth"><i data-icon="key"></i><span>Portal login</span></button></div>
+<button id="verify" class="link" hidden>View certificate</button>
+</div>
+<div class="block">
+<div class="inline"><strong>Game files</strong><span id="checked" hidden>Title verified</span></div>
+<div class="choices" id="choices">
+<button id="iso"><i data-icon="disc"></i> Choose ISO</button>
+<button id="folder"><i data-icon="folder"></i> Choose folder</button></div>
+<div class="file" id="selection" hidden><i data-icon="disc"></i><div><b id="filename"></b><small id="metadata"></small></div><button id="remove" title="Clear selection" aria-label="Clear selection"><i data-icon="close"></i></button></div>
+<label class="tick"><input type="checkbox" id="existing"> Game already in the default Xbox folder</label>
+</div>
+<div id="error" role="alert" hidden></div>
+<div class="bottom"><button class="primary" id="install" disabled><span>Install on Xbox</span><i data-icon="arrow"></i></button>
+<small class="privacy"><i data-icon="lock"></i> Direct transfer over your local network</small></div>
+</section>
+<section id="running" hidden>
+<h1>Installing on Xbox</h1>
+<p class="subtitle">Keep this window and Dev Home open until setup finishes.</p>
+<ol id="stages"><li>Check console and game</li><li>Transfer game files</li><li>Verify Xbox files</li><li>Install launcher and runtime</li></ol>
+<div class="inline"><strong id="progressLabel"></strong><strong id="percent"></strong></div>
+<progress max="1" aria-label="Installation progress"></progress>
+<div id="activity" role="status"></div>
+<div class="bottom"><button class="secondary" id="stop">Stop after current file</button></div>
+</section>
+<section id="complete" hidden>
+<i data-icon="check" class="success"></i>
+<h1>Ready to play</h1><p class="subtitle" id="receipt"></p>
+<ol class="instructions">
+<li>In Dev Home, highlight <b>The Beatles: Rock Band</b>. Press <b>View → Details</b> and set <b>App type</b> to <b>Game</b>.</li>
+<li>Plug in the Xbox Riffmaster receiver, switch on the guitar and turn off the regular controller.</li>
+<li>Open the tile and calibrate for your TV and speakers.</li>
+</ol>
+<div class="bottom"><button class="primary" id="finish">Finish</button></div>
+</section>
+</main>
+<dialog id="popup" aria-labelledby="heading">
+<div class="inline"><h2 id="heading"></h2><button aria-label="Close" id="dismiss"><i data-icon="close"></i></button></div>
+<div id="tips">
+<ol class="instructions">
+<li>Activate Xbox Developer Mode and open <b>Dev Home → Remote access</b>. Enable <b>Device Portal</b> and allow local network access on your computer. If your Xbox doesn’t appear, click the refresh icon or enter the address shown in Dev Home. Use port 11443.</li>
+<li>If you enabled authentication, select <b>Portal login</b>. Use a trusted home network and confirm the console address before continuing.</li>
+<li>Use your own Xbox 360 ISO or choose the extracted folder containing <b>default.xex</b> and <b>gen</b>. Unpack ZIP or 7z files first.</li>
+<li>For updates, back up your saves. The existing game option looks under <b>DevelopmentFiles/Games/xbox360/Beatles-Rock-Band</b>.</li>
+</ol>
+<p>Setup skips files with matching names and sizes and stops on conflicts. It checks the title ID and file sizes. It can’t verify every byte of an existing game.</p>
+<small>Setup 0.2.1 · Launcher preview 0.6.0.22<br>Unofficial community project. Game files are not included.</small></div>
+<form id="credentials" hidden>
+<p>Only enter the Device Portal credentials you set in Dev Home. Never enter your Microsoft or Xbox account password.</p>
+<label>Username<input autocomplete="off" id="user" spellcheck="false"></label>
+<label>Password<input type="password" autocomplete="off" id="password"></label>
+<button class="primary">Use for this install</button>
+</form>
+<div id="certificate" hidden><p>Check this SHA-256 fingerprint against the certificate shown in your Xbox Device Portal before you send files or login details.</p><code id="fingerprint"></code></div>
+</dialog>
+</body></html>

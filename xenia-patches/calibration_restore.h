@@ -1,4 +1,4 @@
-// BSD-3-Clause. Explicit, compare-before-write repair of common calibration.
+// MIT. Explicit, compare-before-write repair of common calibration.
 #pragma once
 #include <array>
 #include <cmath>

@@ -1,4 +1,4 @@
-// BSD-3-Clause. Native Xbox accounts select persistent local emulator profiles.
+// MIT. Native Xbox accounts select persistent local emulator profiles.
 #pragma once
 #include <cstdint>
 #include <string>
