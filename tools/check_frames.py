@@ -9,6 +9,7 @@ STAGES = ['vblank', 'swap', 'present']
 
 def summarize(stream, start=0, end=float('inf')):
     samples = []
+    pipelines = []
     epoch = last = None
     while True:
         raw = stream.read(RECORD.size)
@@ -30,6 +31,8 @@ def summarize(stream, start=0, end=float('inf')):
             break
         if (last - epoch) / 1000 >= start and row[32] == 0x46524D31:
             samples.append((time, (now - last) / 1000, row[33:52]))
+            if row[83] == 0x50534F31:
+                pipelines.append(row[76:83])
         last = now
     if not samples:
         raise ValueError('No complete frame intervals in range. Requires version 20 or newer with diagnostics enabled.')
@@ -47,6 +50,18 @@ def summarize(stream, start=0, end=float('inf')):
                             gaps_over_42ms=sum(columns[4]),
                             gaps_over_80ms=sum(columns[5]),
                             empty_intervals=columns[0].count(0))
+    if len(pipelines) == len(samples):
+        result['pipelines'] = dict(
+            guest_swaps_per_second=round(sum(x[0] for x in pipelines) / span, 3),
+            guest_swap_peak_gap_ms=max(x[1] for x in pipelines) / 1000,
+            builds_started=sum(x[2] for x in pipelines),
+            builds_finished=sum(x[3] for x in pipelines),
+            peak_concurrent=max(max(x[4:6]) for x in pipelines),
+            peak_build_ms=max(x[6] for x in pipelines) / 1000,
+            slow_intervals_with_builds=sum(
+                sample[2][16] > 0 and any(build[2:]) for sample, build in zip(samples, pipelines)),
+            slow_intervals_without_builds=sum(
+                sample[2][16] > 0 and not any(build[2:]) for sample, build in zip(samples, pipelines)))
     result['worst_present_intervals'] = [
         dict(end_s=t, peak_gaps_ms=[r[i]/1000 for i in (1, 7, 13)],
              peak_cost_ms=[r[i]/1000 for i in (2, 8, 14)], skipped_draws=r[18])

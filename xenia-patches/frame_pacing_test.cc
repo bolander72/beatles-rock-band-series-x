@@ -52,5 +52,20 @@ int main() {
   beatles::swap_stage.Start(183001000);
   beatles::DrainFrameTiming(record);
   assert(record[19] == 1 && record[20] == 100000 && record[24] == 1 && !record[31]);
+  record[23] = 31;
+  beatles::guest_swap_stage.Start(1000);
+  beatles::guest_swap_stage.Start(43001000);
+  {
+    beatles::PipelineSample a;
+    {
+      beatles::PipelineSample b;
+    }
+    beatles::DrainPipelineTiming(record);
+    assert(record[23] == 31 && record[24] == 2 && record[25] == 43000);
+    assert(record[26] == 2 && record[27] == 1 && record[28] == 1);
+    assert(record[29] == 2 && record[31] == 0x50534F31);
+  }
+  beatles::DrainPipelineTiming(record);
+  assert(record[24] == 0 && record[26] == 0 && record[27] == 1 && record[28] == 0);
   std::puts("PASS: 8h exact 60 Hz grid under variable work and oversleep, no burst on resume, independent frame timing counters");
 }

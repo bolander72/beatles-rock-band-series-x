@@ -33,6 +33,8 @@ python xenia-patches/prepare_audio_pacing.py xenia-source
 if($LASTEXITCODE){throw "Audio pacing source preparation failed"}
 python xenia-patches/prepare_frame_pacing.py xenia-source
 if($LASTEXITCODE){throw "Frame pacing source preparation failed"}
+python xenia-patches/prepare_pipeline_schedule.py xenia-source
+if($LASTEXITCODE){throw "Pipeline schedule preparation failed"}
 $vswhere="${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $vs=& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 $compile=@"
@@ -42,6 +44,10 @@ if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /EHsc /W4 /WX xenia-patches\frame_pacing_test.cc /Fe:build\frame-pacing-test.exe
 if errorlevel 1 exit /b 1
 build\frame-pacing-test.exe
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /EHsc /O2 /W4 /WX xenia-patches\pipeline_schedule_test.cc /Fe:build\pipeline-schedule-test.exe
+if errorlevel 1 exit /b 1
+build\pipeline-schedule-test.exe
 if errorlevel 1 exit /b 1
 python xenia-patches/test_audio_registration.py --source xenia-source --compiler cl --work build/registration-tests
 if errorlevel 1 exit /b 1
@@ -136,7 +142,7 @@ Set-Location $root
 # Repack to include the explicitly loaded input DLL even if the VS packager
 # omits an import library whose exports are all resolved dynamically.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::ExtractToDirectory("$root\xenia-source\build\uwp\release\Xenia-Netplay-0.6.0.20.appx","$root\full-layout")
+[IO.Compression.ZipFile]::ExtractToDirectory("$root\xenia-source\build\uwp\release\Xenia-Netplay-0.6.0.21.appx","$root\full-layout")
 $adapter=Get-ChildItem xenia-source/build/uwp -Recurse -Filter riffinput.dll | Where-Object {$_.FullName -match 'Release'} | Select-Object -First 1
 if(!$adapter){throw 'Built input adapter missing'}
 Copy-Item $adapter.FullName full-layout/riffinput.dll -Force
@@ -146,7 +152,7 @@ Copy-Item THIRD_PARTY_NOTICES.md full-layout/Licenses/Launcher/THIRD_PARTY_NOTIC
 Remove-Item -LiteralPath full-layout/AppxBlockMap.xml,full-layout/AppxSignature.p7x,'full-layout/[Content_Types].xml',full-layout/AppxMetadata/CodeIntegrity.cat -Force -ErrorAction SilentlyContinue
 $sdkRoot="${env:ProgramFiles(x86)}\Windows Kits\10"
 $sdk=Get-ChildItem "$sdkRoot\bin" -Directory | Where-Object {Test-Path "$($_.FullName)\x64\signtool.exe"} | Sort-Object {[version]$_.Name} -Descending | Select-Object -First 1
-$package="$root\xenia-artifacts\Beatles-Rock-Band-Launcher-0.6.0.20-x64.appx"
+$package="$root\xenia-artifacts\Beatles-Rock-Band-Launcher-0.6.0.21-x64.appx"
 & "$($sdk.FullName)\x64\makeappx.exe" pack /d full-layout /p $package /o /h SHA256
 if($LASTEXITCODE -ne 0){throw 'Package validation failed'}
 $cert=New-SelfSignedCertificate -Type Custom -Subject 'CN=XeniaRiffmasterLab' -KeyUsage DigitalSignature -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}') -NotAfter (Get-Date).AddYears(1)
@@ -158,7 +164,7 @@ Get-FileHash -Algorithm SHA256 $package | ForEach-Object {"$($_.Hash.ToLower()) 
 Copy-Item LICENSE,THIRD_PARTY_NOTICES.md xenia-artifacts/
 Copy-Item docs/INSTALL.md xenia-artifacts/INSTALL.md
 @"
-Beatles Rock Band Launcher 0.6.0.20, full source build.
+Beatles Rock Band Launcher 0.6.0.21, full source build.
 Upstream $upstream; patch $env:GITHUB_SHA.
 Remembered title opens without scanning other game folders. Account and ownership checks retained.
 WGI buttons remain independent of GameInput sensors. Shared 2 ms active input snapshot.
@@ -175,6 +181,7 @@ Rejected XAudio2 buffers return their slot; opt-in worker counters expose empty 
 The Beatles launcher uses inline XMA decoding; an explicit diagnostic decoder_thread=dedicated permits comparison.
 Fractional audio deadlines preserve the cadence of 256 samples at 48 kHz; the previous 5333 us truncation matches measured growing queue delay.
 Story save/reopen succeeded on version 14; version 16 played chapters with sound, but reported gradual drift and startup stutter. Version 18 can still start silently.
+Version 21 limits background pipeline creation to the configured worker pool and promotes pending draw requests. Console validation pending.
 Version 20 schedules 60 Hz vblanks against fixed deadlines at 1x on Xbox. Frame timing requires console verification.
 Version 19 publishes the guest render handle before the first callback can run. Startup reliability requires console verification.
 Opt-in diagnostics observe the audio worker's multiple-object waits without probing the targets or suspending the worker during an observed wait.

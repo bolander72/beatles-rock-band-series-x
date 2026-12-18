@@ -56,6 +56,7 @@ void AudioSystem::DiagnosticWatchdogMain() {
     if (now_ms >= next_heartbeat) {
       auto heartbeat = record;
       beatles::DrainFrameTiming(heartbeat.pcs);
+      beatles::DrainPipelineTiming(heartbeat.rvas);
       if (!write(heartbeat)) break;
       next_heartbeat = now_ms + 1000;
     }

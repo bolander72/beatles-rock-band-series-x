@@ -24,6 +24,21 @@ class Frames(unittest.TestCase):
         self.assertEqual(summarize(io.BytesIO(raw), 0, 1)['present']['calls_per_second'], 60)
         self.assertEqual(summarize(io.BytesIO(raw), 1, 2)['present']['calls_per_second'], 0)
 
+    def test_pipeline_counters(self):
+        busy = list(RECORD.unpack(row(1000)))
+        busy[76:] = [60, 18000, 5, 3, 2, 2, 45000, 0x50534F31]
+        idle = list(RECORD.unpack(row(2000)))
+        idle[76:] = [60, 18000, 0, 0, 0, 0, 0, 0x50534F31]
+        data = row(0) + RECORD.pack(*busy) + RECORD.pack(*idle)
+        info = summarize(io.BytesIO(data))['pipelines']
+        self.assertEqual(info['guest_swaps_per_second'], 60)
+        self.assertEqual(info['peak_build_ms'], 45)
+        self.assertEqual(info['builds_started'], 5)
+        self.assertEqual(info['peak_concurrent'], 2)
+        self.assertEqual(info['slow_intervals_with_builds'], 1)
+        self.assertEqual(info['slow_intervals_without_builds'], 1)
+        self.assertNotIn('pipelines', summarize(io.BytesIO(row(0) + row(1000))))
+
     def test_incompatible(self):
         for trace in (row(1)+row(2, marker=0), row(2)+row(1), bytes(656)):
             with self.assertRaises(ValueError):

@@ -98,6 +98,53 @@ class FrameSample {
   int64_t begin_ = 0;
 };
 
+// Guest VdSwap is upstream of the command processor's IssueSwap. Concurrent
+// pipeline workers only publish counters, never D3D objects or shader data.
+inline FrameStage guest_swap_stage;
+inline std::atomic<uint64_t> builds_started{0}, builds_done{0}, builds_busy{0};
+inline std::atomic<uint64_t> builds_high{0}, build_us{0};
+
+class PipelineSample {
+ public:
+  PipelineSample() : enabled_(trace_frames.load(std::memory_order_relaxed)) {
+    if (!enabled_) return;
+    begin_ = FrameNowNs();
+    ++builds_started;
+    Peak(builds_high, ++builds_busy);
+  }
+  ~PipelineSample() {
+    if (!enabled_) return;
+    Peak(build_us, static_cast<uint64_t>(FrameNowNs() - begin_) / 1000);
+    ++builds_done;
+    --builds_busy;
+  }
+  PipelineSample(const PipelineSample&) = delete;
+  PipelineSample& operator=(const PipelineSample&) = delete;
+ private:
+  static void Peak(std::atomic<uint64_t>& peak, uint64_t value) {
+    auto prev = peak.load(std::memory_order_relaxed);
+    while (prev < value && !peak.compare_exchange_weak(
+        prev, value, std::memory_order_relaxed)) {}
+  }
+  bool enabled_;
+  int64_t begin_ = 0;
+};
+
+// The first 24 words are reserved for up to eight audio wait targets.
+inline void DrainPipelineTiming(uint64_t (&words)[32]) {
+  if (!trace_frames.load(std::memory_order_relaxed)) return;
+  uint64_t guest[6]{};
+  guest_swap_stage.Drain(guest);
+  words[24] = guest[0];
+  words[25] = guest[1];
+  words[26] = builds_started.exchange(0);
+  words[27] = builds_done.exchange(0);
+  words[28] = builds_busy.load();
+  words[29] = builds_high.exchange(0);
+  words[30] = build_us.exchange(0);
+  words[31] = 0x50534F31;
+}
+
 inline void DrainFrameTiming(uint64_t (&words)[32]) {
   if (!trace_frames.load(std::memory_order_relaxed)) return;
   // Heartbeat words 0..11 are reserved for guest audio waits.
