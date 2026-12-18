@@ -20,3 +20,6 @@ __pycache__/
 *.xex
 *.ark
 *.hdr
+/tools/installer/target/
+/tools/installer/gen/
+/tools/installer/payload/

@@ -1,108 +1,119 @@
-"""Build the standalone Mac and Windows network previews on macOS with Go 1.26+."""
-from pathlib import Path
+"""Package the Tauri setup application with the two verified Xbox packages."""
 import argparse
 import os
+from pathlib import Path
 import plistlib
 import shutil
 import subprocess
+import sys
 import tempfile
 import zipfile
-
 from package_starter import EXPECTED, APP, RUNTIME, SOURCE, VERSION, digest
 
 TOOLS = Path(__file__).resolve().parent
-NAME = 'Install Beatles Rock Band'
-PREVIEW = f'Beatles-Setup-{VERSION}'
+SRC = TOOLS / 'installer'
+NAME = 'Beatles Setup'
 
 
-def render():
-    wizard = (TOOLS / 'Start Here.html').read_text()
-    reader = wizard[wizard.index('// Read only the selected disc'):wizard.index('// ZIP store mode.')]
-    template = (TOOLS / 'installer/index.html').read_text()
-    if template.count('/* GAME_READER */') != 1:
-        raise ValueError('Setup template changed')
-    return template.replace('/* GAME_READER */', reader)
+def run(*args):
+    subprocess.run(args, cwd=SRC, check=True,
+                   env={**os.environ, 'CARGO_TARGET_DIR': str(SRC / 'target')})
 
 
-def build(incoming, output):
+def build_macos(root):
+    app = root / (NAME + '.app') / 'Contents'
+    exe = app / 'MacOS' / 'beatles-setup'
+    exe.parent.mkdir(parents=True)
+    resources = app / 'Resources'
+    resources.mkdir()
+    shutil.copyfile(SRC / 'icons/icon.icns', resources / 'icon.icns')
+    binaries = []
+    for target in ('aarch64-apple-darwin', 'x86_64-apple-darwin'):
+        run('cargo', 'build', '--locked', '--release', '--target', target)
+        binaries.append(SRC / 'target' / target / 'release/beatles-setup')
+    run('lipo', '-create', *binaries, '-output', exe)
+    with (app / 'Info.plist').open('wb') as stream:
+        plistlib.dump(dict(CFBundleExecutable=exe.name, CFBundleName=NAME,
+                           CFBundlePackageType='APPL', CFBundleVersion='2',
+                           CFBundleShortVersionString='0.2.0',
+                           CFBundleIconFile='icon.icns',
+                           CFBundleIdentifier='com.bolander72.beatles-setup',
+                           LSMinimumSystemVersion='11.0',
+                           NSHighResolutionCapable=True,
+                           NSLocalNetworkUsageDescription='Send your game and launcher to your Xbox over your home network.'), stream)
+    return resources
+
+
+def build(incoming, out, windows_exe=None):
     for name, expected in EXPECTED.items():
         if digest(incoming / name) != expected:
             raise ValueError(f'Unexpected {name} in build input.')
-    output.mkdir(parents=True, exist_ok=False)
+    system = 'Windows' if windows_exe or sys.platform == 'win32' else 'Mac'
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / f'Beatles-Setup-Tauri-{VERSION}-{system}.zip'
+    if target.exists():
+        raise ValueError('Choose a new output directory.')
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        src = root / 'go'
-        shutil.copytree(TOOLS / 'installer', src)
-        (src / 'assets/index.html').write_text(render())
-
-        def run(*args, **env):
-            subprocess.run(args, cwd=src, check=True,
-                           env={**os.environ, 'GOWORK': 'off', 'CGO_ENABLED': '0', **env})
-
-        run('go', 'test', './...')
-        run('go', 'vet', './...')
-        for system, arch in [('darwin', 'arm64'), ('darwin', 'amd64'), ('windows', 'amd64')]:
-            if system == 'windows':
-                for name in (APP, RUNTIME):
-                    shutil.copyfile(incoming / name, src / 'assets' / name)
-            flags = '-s -w' + (' -H=windowsgui' if system == 'windows' else '')
-            run('go', 'build', '-trimpath', '-buildvcs=false', '-ldflags='+flags,
-                '-o', root / (system + arch), '.', GOOS=system, GOARCH=arch)
-        mac = root / 'Mac'
-        win = root / 'Windows'
-        app = mac / (NAME + '.app')
-        exe = app / 'Contents/MacOS/BeatlesSetup'
-        exe.parent.mkdir(parents=True)
-        run('lipo', '-create', root / 'darwinarm64', root / 'darwinamd64', '-output', exe)
-        with (app / 'Contents/Info.plist').open('wb') as f:
-            plistlib.dump(dict(CFBundleExecutable=exe.name, CFBundleName=NAME,
-                               CFBundlePackageType='APPL', CFBundleVersion='22',
-                               CFBundleShortVersionString='0.6.22',
-                               CFBundleIdentifier='local.beatles.launcher-setup',
-                               LSUIElement=True), f)
-        resources = app / 'Contents/Resources'
-        resources.mkdir()
+        if system == 'Mac':
+            resources = build_macos(root)
+        else:
+            if not windows_exe:
+                run('cargo', 'build', '--locked', '--release')
+                windows_exe = SRC / 'target/release/beatles-setup.exe'
+            shutil.copyfile(windows_exe, root / (NAME + '.exe'))
+            resources = root
+        payload = resources / 'payload'
+        payload.mkdir()
         for name in (APP, RUNTIME):
-            shutil.copyfile(incoming / name, resources / name)
-        run('codesign', '--force', '--sign', '-', app)
-        run('codesign', '--verify', '--strict', '--deep', app)
-        win.mkdir()
-        shutil.move(root / 'windowsamd64', win / (NAME + '.exe'))
-        for system in [mac, win]:
-            about = system / 'About'
-            about.mkdir()
-            for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'BUILD.txt'):
-                shutil.copyfile(incoming / name, about / name)
-            (about / 'SOURCE.txt').write_text(
-                'Keep corresponding-source.tar.gz and network-setup-source.zip available alongside this preview.\n'
-                'Launcher build https://github.com/bolander72/beatles-rock-band-series-x/actions/runs/50218075859\n'
-                'Launcher source archive SHA-256 ' + EXPECTED[SOURCE] + '\n')
-            shutil.copyfile(TOOLS / 'installer/README.md', about / 'Setup.md')
-            target = output / f'{PREVIEW}-{system.name}.zip'
-            with zipfile.ZipFile(target, 'x', zipfile.ZIP_DEFLATED, compresslevel=2) as z:
-                for file in sorted(system.rglob('*')):
-                    if file.is_file():
-                        z.write(file, file.relative_to(system))
-            with zipfile.ZipFile(target) as z:
-                if z.testzip() is not None:
-                    raise ValueError('Package verification failed')
-            print(target, target.stat().st_size, flush=True)
-        with zipfile.ZipFile(output / 'network-setup-source.zip', 'x') as z:
-            for file in [*sorted((TOOLS/'installer').glob('*')), TOOLS/'package_network.py',
-                         TOOLS/'package_starter.py', TOOLS/'Start Here.html', TOOLS/'installer/assets/README.txt',
-                         TOOLS.parent/'LICENSE']:
+            shutil.copyfile(incoming / name, payload / name)
+            if digest(payload / name) != EXPECTED[name]:
+                raise ValueError('Xbox package copy failed')
+        if system == 'Mac':
+            app = resources.parent.parent
+            run('codesign', '--force', '--sign', '-', app)
+            run('codesign', '--verify', '--strict', '--deep', app)
+        about = root / 'About'
+        about.mkdir()
+        for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'BUILD.txt'):
+            shutil.copyfile(incoming / name, about / name)
+        shutil.copyfile(TOOLS.parent / 'artwork/README.md', about / 'Artwork.md')
+        shutil.copyfile(SRC / 'README.md', about / 'Setup.md')
+        (about / 'SOURCE.txt').write_text(
+            'Keep corresponding-source.tar.gz and network-setup-source.zip available alongside this preview.\n'
+            'Launcher build https://github.com/bolander72/beatles-rock-band-series-x/actions/runs/50218075859\n'
+            'Source SHA-256 ' + EXPECTED[SOURCE] + '\n')
+        with zipfile.ZipFile(target, 'x', zipfile.ZIP_DEFLATED, compresslevel=3) as z:
+            for file in sorted(root.rglob('*')):
                 if file.is_file():
-                    z.write(file, file.relative_to(TOOLS.parent))
-        shutil.copyfile(incoming / SOURCE, output / SOURCE)
-        if digest(output / SOURCE) != EXPECTED[SOURCE]:
-            raise ValueError('Source copy verification failed')
-        (output / 'SHA256SUMS.txt').write_text(''.join(
-            f'{digest(p)}  {p.name}\n' for p in sorted(output.iterdir())))
+                    z.write(file, file.relative_to(root))
+        with zipfile.ZipFile(target) as z:
+            if z.testzip() is not None:
+                raise ValueError('Package verification failed')
+
+    source = out / 'network-setup-source.zip'
+    files = [SRC / n for n in ['Cargo.toml', 'Cargo.lock', 'tauri.conf.json', 'build.rs', 'README.md']]
+    for folder in ('src', 'icons', 'ui'):
+        files.extend(p for p in sorted((SRC / folder).rglob('*')) if p.is_file()
+                     and p.suffix in {'.rs', '.png', '.ico', '.icns', '.svg', '.css', '.html', '.js'})
+    files.extend([TOOLS / 'package_network.py', TOOLS / 'package_starter.py',
+                  TOOLS.parent / 'LICENSE', TOOLS.parent / 'artwork/README.md'])
+    with zipfile.ZipFile(source, 'w', zipfile.ZIP_DEFLATED) as z:
+        for file in files:
+            z.write(file, file.relative_to(TOOLS.parent))
+    if not (out / SOURCE).exists():
+        shutil.copyfile(incoming / SOURCE, out / SOURCE)
+    if digest(out / SOURCE) != EXPECTED[SOURCE]:
+        raise ValueError('Source copy verification failed')
+    artifacts = [*sorted(out.glob('Beatles-Setup-Tauri-*.zip')), source, out / SOURCE]
+    (out / 'SHA256SUMS.txt').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in artifacts))
+    print(f'Verified {target} ({target.stat().st_size:,} bytes)')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('incoming', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--windows-exe', type=Path, help='Windows executable built from this exact checkout')
     args = parser.parse_args()
-    build(args.incoming.resolve(), args.output.resolve())
+    build(args.incoming.resolve(), args.output.resolve(), args.windows_exe)

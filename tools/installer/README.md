@@ -1,22 +1,28 @@
-# Install The Beatles Rock Band on Xbox Series X
+# Beatles Setup
 
-This is an unofficial local preview of the 0.6.0.22 launcher installer. It requires Xbox Developer Mode and your own game files. The launcher and the setup program still need end-to-end testing on a physical Xbox. The computer apps are not publisher-signed or notarized. Your OS may block this preview. Keep security protections enabled and use the manual setup if needed.
+The Tauri 2 app installs the **0.6.0.22 preview** of the Xbox Series X launcher. Rust handles file selection, ISO reading and HTTPS transfers. The interface runs in the system webview. Setup starts no web server and opens no browser tab.
 
-1. Put your computer and console on the same trusted home network. Back up existing saves. Check available developer storage. Do not resize developer storage with data you need to keep.
-2. In Xbox Dev Home, enable **Remote access → Device Portal** and fully quit the game. Leave Dev Home open.
-3. Unzip the Mac or Windows kit and open **Install Beatles Rock Band**. It opens your browser. Keep it open until the transfer finishes.
-4. Enter the private IPv4 address shown on Xbox, using the standard HTTPS port 11443. Verify the address matches your console. If authentication is enabled, use only your Device Portal login. Check the displayed certificate fingerprint against the console's portal certificate on shared networks.
-5. Choose your Xbox 360 ISO or extracted folder. For an update with the game already in the standard location, check the existing game option. Click **Install on Xbox**.
-6. After verification, check **View → Details → App type → Game** once on the tile. Connect your Xbox Riffmaster receiver and open the tile.
+## Install
 
-## What setup does
+1. Enable Developer Mode and open **Dev Home → Remote access → Device Portal**. Fully quit the game. Use a trusted home network, check free developer storage and back up existing saves.
+2. Unzip the kit and open **Beatles Setup**. On Windows keep the payload folder next to the executable. Windows needs the WebView2 runtime. The preview has no publisher signature or notarization. Keep OS protections enabled if a computer blocks it.
+3. Enter the private IPv4 address shown on the console. The default HTTPS port is 11443. Confirm the address and certificate fingerprint match your console before sending anything. If needed, use the **Portal login** you set in Dev Home.
+4. Select your own Xbox 360 ISO or the folder containing default.xex and gen. For launcher updates the existing game option checks DevelopmentFiles/Games/xbox360/Beatles-Rock-Band. Click **Install on Xbox** and keep the computer awake.
+5. Once registration is confirmed, check **View → Details → App type → Game** on the tile. Connect your Xbox Riffmaster receiver and open the game.
 
-The installer listens only on this computer and authenticates its setup tab with a random per-launch key. It contacts only the selected private IP over HTTPS and pins the certificate for the transfer. It never saves portal credentials to a settings file. Click Finish to close it. The local process exits after 15 minutes without requests.
+Only the chosen folder or image is read for game data. Choose a folder dedicated to the game. Setup checks the title ID and required files, then skips existing files matching by name and size. It checks uploaded lengths, which cannot prove byte-for-byte integrity. It sends the executable last. Stop requests take effect between files. To resume, select the same source again. If a partial Xbox file differs in size, back up the existing folder and inspect it in Device Portal. Setup will not replace it or remove saves.
 
-The installer streams selected files directly into DevelopmentFiles/Games/xbox360/Beatles-Rock-Band. Pick only the game folder. It checks the title ID and required data, skips files matching by name and size, and checks uploaded lengths. This does not prove every byte is identical or that the disc dump is complete. After a connection loss, reopen setup and select the same source. If a partial file has a different size, the installer stops. Back up the game folder and inspect it in Device Portal before retrying. Setup does not delete files, uninstall apps, change console-wide preferences or launch the game. The existing game option checks only the executable and the expected data layout.
+## Development
 
-If you need help, see the [manual installation guide](https://github.com/bolander72/beatles-rock-band-series-x/blob/main/docs/INSTALL.md). The third-party [portal filesystem reference](https://marcelofrau.github.io/xb-homebrew-vault/portal-filesystem-api) and [Microsoft deployment documentation](https://learn.microsoft.com/en-us/windows/uwp/debug-test-perf/device-portal-api-core) describe the network requests.
+Use Rust 1.90 or newer and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform. Run these inside tools/installer.
 
-## Rebuild
+```sh
+cargo test --locked
+cargo run --locked
+```
 
-On macOS with Go 1.26 or newer, Python 3 and Xcode command-line tools, run `python3 tools/package_network.py /path/to/verified-0.6.0.22-artifact /path/to/new-folder` from the source root. To test without a console or launcher binaries, run `go test ./...` inside tools/installer. Only synthetic examples are used.
+The test portal uses an ephemeral TLS certificate on loopback. No hardware, credentials or game files are required. The desktop app only accepts private IPv4 addresses. It pins the certificate returned by the initial anonymous handshake for all subsequent requests on that connection. Recheck the fingerprint on each setup. The app does not store portal passwords on disk.
+
+For a complete kit run `python3 tools/package_network.py /path/to/verified-launcher-artifact /path/to/output` from the repository root. Use the x64 artifact from [the pinned Windows build](https://github.com/bolander72/beatles-rock-band-series-x/actions/runs/50218075859) or a retained exact copy. CI artifacts expire. The packager checks the hashes of the launcher, runtime, corresponding source and notices. On macOS install both Rust targets with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. For Windows use a native build or supply `--windows-exe` from the matching desktop check. Its standalone CI executable requires the payload before use. Keep both source archives available with any future distribution.
+
+Hardware verification remains pending. See [manual installation](../../docs/INSTALL.md), [artwork terms](../../artwork/README.md), [Microsoft deployment documentation](https://learn.microsoft.com/en-us/windows/uwp/debug-test-perf/device-portal-api-core) and the [Device Portal filesystem reference](https://marcelofrau.github.io/xb-homebrew-vault/portal-filesystem-api).

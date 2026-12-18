@@ -1,0 +1,30 @@
+name: Desktop installer
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/installer/**'
+      - 'tools/package_network.py'
+      - '.github/workflows/desktop-setup.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: tools/installer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: cargo test --locked --release
+      - run: cargo build --locked --release
+      # Packaging verifies and adds the two separately built Xbox packages.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-setup-executable-only
+          path: tools/installer/target/release/beatles-setup.exe
+          if-no-files-found: error
+          retention-days: 7
