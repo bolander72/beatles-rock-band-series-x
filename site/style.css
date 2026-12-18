@@ -293,14 +293,16 @@ small,
 }
 .album {
   position: absolute;
-  top: 18%;
-  left: 12%;
-  width: 54%;
+  top: 21%;
+  left: 10%;
+  width: 59%;
+  aspect-ratio: 1;
   transform: rotate(-9deg);
   filter: drop-shadow(-1px 23px 16px #36281445);
 }
 .sleeve {
   position: relative;
+  height: 100%;
   border: 1px solid #221d1e;
   box-shadow: 4px 1px 1px #3a2a26, 9px 4px 12px #09050575;
   border-radius: 2px;
@@ -309,7 +311,9 @@ small,
 .sleeve img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 6%;
 }
 .sleeve:after {
   content: '';
@@ -322,8 +326,8 @@ small,
 .vinyl {
   position: absolute;
   top: 1.5%;
-  left: 44%;
-  width: 120%;
+  left: 56%;
+  width: 97%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: repeating-radial-gradient(

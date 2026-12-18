@@ -33,6 +33,15 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
       await page.goto(base);
       await page.evaluate(() => document.fonts.ready);
       assert((await page.getAttribute('#primary', 'href')).endsWith(suffix));
+      const [sleeve, vinyl] = await page.evaluate(() =>
+        ['.sleeve', '.vinyl'].map((selector) => {
+          const element = document.querySelector(selector);
+          return [element.offsetWidth, element.offsetHeight];
+        }),
+      );
+      assert.equal(sleeve[0], sleeve[1]);
+      assert.equal(vinyl[0], vinyl[1]);
+      assert(vinyl[0] > 0 && vinyl[0] < sleeve[0]);
       const checks = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth > innerWidth,
         missingTargets: [...document.querySelectorAll('a[href^="#"]')]
