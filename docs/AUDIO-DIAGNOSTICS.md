@@ -56,3 +56,15 @@ Candidate 17 retains the fractional microsecond remainder separately for each au
 The live calibration file was read without writing it after that session and matched its startup snapshot and the earlier working copy exactly. The lifetime playback-sample deficit accumulated during the startup movie is not an in-song offset measurement: song playback establishes its own starting point.
 
 The independent observer also showed repeatedly slow startup callbacks lasting around one to two seconds. They kept making progress, so no five-second stall trace was triggered. Candidate 17 uses a 500 ms capture threshold while retaining at most three captures per session and five seconds between captures. This is an opt-in diagnostic change to identify the startup bottleneck, not a claimed startup performance fix. The binary trace format, privacy boundary and resume-before-write behavior are unchanged.
+
+## Candidate 19 – silent startup
+
+Version 18 can enter the menu with no sound. Native stacks locate the audio worker inside the guest callback's multiple-object wait during both slow and stalled starts. A later launch can reach normal playback. The drift controller requires a running output stream and cannot recover a blocked callback. Recalibration will not unblock it.
+
+There is a separate, reproducible ordering defect. RegisterClient wakes the audio worker under the shared lock, then drops that lock before the kernel export stores the guest render handle. Version 19 holds the same recursive lock through that write. The registration regression test forces a competing scan into the gap. This closes that race. Its connection to the long wait remains unproven.
+
+With diagnostics enabled the worker publishes its current KeWaitForMultipleObjects arguments. An observed wait is sampled passively in the regular heartbeat, skipping stack suspension. There is no injected signal, timeout, event probe, callback cancellation or fallback PCM. Other phases retain the bounded stack diagnostic. Keep files local.
+
+In a kind 1 heartbeat with flag 0x80, guest_lr holds the return address. The otherwise unused pcs words 0–3 hold the wait sequence number, packed arguments, raw timeout ticks and previous result (initially UINT32_MAX). Arguments contain count in bits 0–31, wait type from bit 32, alertable in bit 40 and timeout present in bit 41. For the first eight targets, pcs[4+i] packs the guest object address below the XObject type. The three rvas words at 3*i contain signal/reset counts (low/high), pulse/other waiter completion counts (low/high), and last observed signaling thread ID. These are operation samples during that wait. They can miss activity at boundaries and do not prove event state. No native object pointers are serialized.
+
+Check several full launches through intro and menu, then sustained play. If silent, save the trace before relaunch. Compare wait IDs across heartbeats to distinguish a single blocked wait from repeated short waits. Check output progress and queue growth separately after startup. Successful playback on one launch does not establish a reliable fix.

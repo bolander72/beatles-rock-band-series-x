@@ -1,6 +1,7 @@
 // BSD-3-Clause. Bounded opt-in audio stall diagnostics; no audio recording.
 #pragma once
 #include <cstdint>
+#include "audio_wait_trace.h"
 
 namespace beatles {
 struct AudioWatchdogRecord {
