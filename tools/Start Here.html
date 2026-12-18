@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Start here · The Beatles Rock Band</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f2e9;color:#172b38;font:17px/1.55 system-ui,sans-serif;margin:0}
+main{max-width:790px;margin:auto;padding:32px 20px}header{display:flex;align-items:center;gap:24px}
+.record{flex:none;width:108px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#f5f2e9 0 4%,#ffb143 4% 27%,transparent 28%),repeating-radial-gradient(#172b38 0 2px,#294353 2px 3px);box-shadow:5px 6px #d6d2c7}
+h1,h2{letter-spacing:-.045em;line-height:1.1;margin:8px 0}h1{font-size:clamp(32px,6vw,49px)}h2{font-size:30px}
+small,.tag{font-size:13px;letter-spacing:.09em;text-transform:uppercase;font-weight:750;color:#086357}
+nav{display:flex;gap:6px;margin:26px 0 12px}button,.btn{cursor:pointer;font:inherit;font-weight:650;color:white;background:#086357;border:0;border-radius:10px;padding:12px 17px;display:inline-block;text-decoration:none}
+nav button{flex:1;background:#e5e2d9;color:#374f56;padding:12px 3px;font-size:15px}
+nav button[aria-current=step]{background:#172b38;color:#fff}button:hover,.btn:hover{filter:brightness(1.13)}button:focus-visible,a:focus-visible{outline:3px solid #d15617;outline-offset:3px}
+section{background:white;padding:clamp(18px,4vw,34px);border:1px solid #d8d8cd;border-radius:18px}
+p{margin:12px 0}li{margin:13px 0}ol{padding-left:24px}a{color:#086357}code{font-size:.9em;background:#f0f3f1;padding:.1em .25em;overflow-wrap:anywhere}
+footer,.fine{font-size:14px;color:#445963}footer{margin:16px 4px}.note{padding:14px 16px;border-left:4px solid #f0a534;background:#fff6df;margin:18px 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}.light{background:#e5f1ec;color:#14483e}
+progress{width:100%;accent-color:#086357}#status{font-weight:600;overflow-wrap:anywhere}#status.error{color:#a4230f}
+button:disabled{cursor:wait;opacity:.6}#downloads a{margin:4px;font-size:15px}#downloads a.saved{background:#39505e}
+[hidden]{display:none!important}details{margin:14px 0}summary{cursor:pointer;font-weight:600}
+@media(max-width:540px){.record{width:58px}header{gap:12px}nav button{font-size:13px}body{font-size:16px}}
+</style>
+<main>
+<header><div class="record" aria-hidden="true"></div><div><div class="tag">Xbox Series X &nbsp; / &nbsp; Setup preview</div><h1>The Beatles<br>Rock Band</h1></div></header>
+<nav aria-label="Setup steps"><button aria-current="step">1 · Install</button><button>2 · Game files</button><button>3 · Play</button></nav>
+<section>
+<small>Step 1 of 3</small><h2>Install the launcher</h2>
+<p>Use a Mac or PC on the same network as your Xbox. Unzip the starter kit first. You'll need your own Xbox 360 copy of the game and an Xbox PDP Riffmaster guitar.</p>
+<details><summary>First time using Xbox Developer Mode?</summary><p>Follow <a target="_blank" rel="noreferrer" href="https://learn.microsoft.com/en-us/previous-versions/windows/uwp/xbox-apps/devkit-activation">Microsoft’s activation guide</a>. Switch to Developer Mode and return here once you see Dev Home.</p></details>
+<ol>
+<li>On Xbox, open <b>Dev Home → Remote access</b> and enable Device Portal. Type the full address shown there into a new browser tab on this computer.</li>
+<li>In Device Portal, open <b>Settings → Preference</b> and turn on <b>Treat UWP apps as games by default</b>.</li>
+<li>Go to <b>Home → Add</b>. Open the kit’s <b>Xbox</b> folder and choose the file starting with <code>Beatles-Rock-Band-Launcher</code>. If asked for a dependency, add the <code>Microsoft.VCLibs.x64</code> file from the same folder. Finish the installation.</li>
+</ol>
+<p class="note"><b>Already installed?</b> Back up your saves before updating. Keep the existing installation and game files. If the game is already on your Xbox, skip to Play.</p>
+<button data-go="1">Prepare my game files →</button>
+</section>
+<section hidden>
+<small>Step 2 of 3</small><h2>Choose your game</h2>
+<p>Pick your Xbox 360 disc image (<b>.iso</b>) or the extracted folder containing <b>default.xex</b> and <b>gen</b>. Unpack .zip or .7z files first. Use a copy you're authorized to play.</p>
+<div class="actions"><button id="pickISO">Choose an ISO</button><button class="light" id="pickFolder">Choose a folder</button></div>
+<input hidden type="file" id="iso" accept=".iso"><input hidden type="file" id="folder" webkitdirectory multiple>
+<p class="fine">This page processes files on your computer. Nothing is sent to a server. If your browser asks to upload a folder, check that you selected only the game folder. Chrome or Edge is recommended.</p>
+<div aria-live="polite"><p id="status"></p><progress hidden id="meter" max="1"></progress></div>
+<div id="downloads"></div>
+<div id="send" hidden>
+<ol><li>Click each ZIP above once and let it finish saving. Keep this tab open and leave the ZIPs compressed.</li>
+<li>Back in Device Portal, open <b>File explorer → DevelopmentFiles</b>. Upload each ZIP in order, waiting for extraction to finish before starting the next. The folders are created for you.</li></ol>
+<p class="fine">The ZIPs contain game data. Keep them private. After you confirm the game launches, you can remove the transfer ZIPs from this computer.</p>
+<button data-go="2">I uploaded all the parts →</button>
+</div>
+<details><summary>What if my ISO isn't recognized?</summary><p>Use a supported Xbox 360 disc image or extract your copy with <a href="https://github.com/XboxDev/extract-xiso" target="_blank" rel="noreferrer">extract-xiso</a>, then choose the folder. For a manual transfer, see the <a href="https://github.com/bolander72/beatles-rock-band-series-x/blob/main/docs/INSTALL.md" target="_blank" rel="noreferrer">installation guide</a>.</p></details>
+</section>
+<section hidden>
+<small>Step 3 of 3</small><h2>Plug in and play</h2>
+<ol><li>In Dev Home, highlight <b>The Beatles: Rock Band</b>. Press <b>View → Details</b> and check that <b>App type</b> is set to <b>Game</b>.</li>
+<li>Plug in the Xbox Riffmaster USB receiver, turn on the guitar and turn off the regular controller.</li>
+<li>Open the game tile. Select your Xbox account if asked. If you see setup, press <b>Refresh</b> and select the game with green/A. Your saves stay on this Xbox.</li>
+<li>Use the game’s calibration settings for your TV and sound system. Next time, just open the tile in Dev Home.</li></ol>
+<details><summary>The launcher can't find the game</summary><p>Look for <code>DevelopmentFiles/Games/xbox360/Beatles-Rock-Band/default.xex</code> and the <code>gen</code> folder beside it. Check that all ZIPs finished extracting in DevelopmentFiles. Use <b>Choose game folder</b> if needed.</p></details>
+<details><summary>The intro is silent or stuttering</summary><p>When your progress is saved, quit the game fully from Dev Home and reopen the tile. This preview still has known audio and frame timing issues. Avoid uninstalling the app, which can remove local saves.</p></details>
+</section>
+<footer>Unofficial community preview · Developer Mode required · Game sold separately<br>Only the launcher and setup tools are included. This version still needs gameplay verification.</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const steps = [...document.querySelectorAll('nav button')];
+function show(i) {
+  steps.forEach((b,n) => n===i ? b.setAttribute('aria-current','step') : b.removeAttribute('aria-current'));
+  document.querySelectorAll('section').forEach((s,n) => s.hidden=n!==i);
+  steps[i].focus();
+  window.scrollTo(0,0);
+}
+steps.forEach((b,n) => b.onclick=()=>show(n));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(+b.dataset.go));
+// Read only the selected disc's directory records and referenced file ranges.
+const badDisc = 'This image has missing or invalid data. Try a complete Xbox 360 image or choose the extracted game folder.';
+const maxBytes = 12 * 1024 ** 3;
+function check(ok, message=badDisc) { if (!ok) throw new Error(message); }
+async function read(file,start,length) {
+  check(start>=0 && length>=0 && start+length<=file.size);
+  const bytes=await file.slice(start,start+length).arrayBuffer();
+  check(bytes.byteLength===length);
+  return new DataView(bytes);
+}
+function safe(name) {
+  check(name && !/[\\/:*?"<>|\x00-\x1f]|[. ]$/.test(name) &&
+    !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(name),
+    'Invalid file name. Please select a clean copy of the game.');
+  return name;
+}
+async function disc(file) {
+  const decoder=new TextDecoder('windows-1252');
+  let base,vol;
+  for (const part of [0,0xfb20,0x20600,0x2080000,0xfd90000]) {
+    const offset=part+32*2048;
+    if(offset+28>file.size) continue;
+    const header=await read(file,offset,28);
+    if(decoder.decode(new Uint8Array(header.buffer,0,20))==='MICROSOFT*XBOX*MEDIA'){
+      base=part; vol=header; break;
+    }
+  }
+  check(vol,'No supported Xbox 360 disc found. If your game is inside an archive, unpack it first.');
+  const entries=[],dirs=new Set(),ranges=[];
+  const pending=[['',vol.getUint32(20,true),vol.getUint32(24,true),0]];
+  let metadata=0, count=0;
+  while(pending.length) {
+    const [prefix,sector,size,depth]=pending.pop();
+    check(size>=14 && size<=32*1024**2 && (metadata+=size)<=64*1024**2 && depth<=32 && !dirs.has(sector));
+    dirs.add(sector);
+    const start=base+sector*2048;
+    ranges.push([start,start+size]);
+    const data=await read(file,start,size);
+    const stack=[0],seen=new Set();
+    while(stack.length) {
+      const p=stack.pop();
+      check(++count<=50000 && p+14<=size && !seen.has(p));
+      seen.add(p);
+      const len=data.getUint8(p+13);
+      check(p+14+len<=size);
+      const name=prefix+safe(decoder.decode(new Uint8Array(data.buffer,p+14,len)));
+      const first=data.getUint32(p+4,true),bytes=data.getUint32(p+8,true);
+      if(data.getUint8(p+12)&16) {
+        if(bytes) pending.push([name+'/',first,bytes,depth+1]);
+      } else {
+        const offset=base+first*2048;
+        check(!bytes || offset+bytes<=file.size);
+        if(bytes) ranges.push([offset,offset+bytes]);
+        entries.push({name,file:file.slice(offset,offset+bytes)});
+      }
+      for(const delta of [0,2]) {
+        const ordinal=data.getUint16(p+delta,true);
+        if(ordinal) stack.push(ordinal*4);
+      }
+    }
+  }
+  ranges.sort((a,b)=>a[0]-b[0]);
+  for(let i=1;i<ranges.length;i++) check(ranges[i][0]>=ranges[i-1][1]);
+  return entries;
+}
+function directory(files) {
+  return Array.from(files,file=>({name:file.webkitRelativePath.split('/').slice(1).join('/'),file}))
+    .filter(e=>!e.name.split('/').some(part=>part.startsWith('.')));
+}
+async function validate(entries) {
+  const files=new Map(),dirs=new Set();
+  let total=0;
+  check(entries.length<=50000,'Too many files. Choose just the game folder.');
+  for(const {name,file} of entries) {
+    const parts=name.split('/').map(safe);
+    const key=name.toLowerCase();
+    check(name.length<190 && parts.length<=33 && !files.has(key) && !dirs.has(key),'Duplicate or very long path. Choose only the original game files.');
+    let dir='';
+    for(const part of parts.slice(0,-1)){
+      dir+=(dir?'/':'')+part.toLowerCase();
+      check(!files.has(dir)); dirs.add(dir);
+    }
+    check(!/\.(iso|7z|zip|rar|pfx|key|pem|appx)$/i.test(name),'This folder also contains an archive or unrelated files. Choose just the extracted game folder.');
+    check((total+=file.size)<=maxBytes && file.size<0xffff0000,'This selection exceeds the supported ZIP size. Use the manual transfer guide.');
+    files.set(key,file);
+  }
+  const xex=files.get('default.xex');
+  check(xex && xex.size>=24,'Choose the folder with default.xex directly inside it.');
+  const h=await read(xex,0,24), flags=h.getUint32(4), bytes=h.getUint32(8), count=h.getUint32(20);
+  check(h.getUint32(0)===0x58455832 && (flags&1) && !(flags&120) && count<=4096 &&
+        24+count*8<=bytes && bytes<=xex.size,'This default.xex is not a valid Xbox 360 game executable.');
+  const table=await read(xex,24,count*8);
+  let found=false;
+  for(let i=0;i<count;i++) if(table.getUint32(i*8)===0x40006) {
+    const offset=table.getUint32(i*8+4);
+    check(offset>=24+count*8 && offset+24<=bytes);
+    found=(await read(xex,offset,24)).getUint32(12)===0x454108b1;
+    break;
+  }
+  check(found,'Wrong game. Select The Beatles: Rock Band for Xbox 360.');
+  check(files.get('gen/main_xbox.hdr')?.size && [...files.keys()].some(k=>/^gen\/[^/]+\.ark$/.test(k) && files.get(k).size),
+        'Missing game data. Make sure the gen folder contains main_xbox.hdr and the .ark files.');
+  entries.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+  return total;
+}
+// ZIP store mode. File slices remain disk-backed. Only a small checksum window is read at a time.
+const crcTable=Uint32Array.from({length:256},(_,n)=>{
+  for(let b=0;b<8;b++) n=(n>>>1)^((n&1)?0xedb88320:0);
+  return n;
+});
+async function checksum(file,advance) {
+  let value=-1;
+  for(let start=0;start<file.size;start+=4194304) {
+    const chunk=new Uint8Array(await file.slice(start,start+4194304).arrayBuffer());
+    check(chunk.length===Math.min(4194304,file.size-start));
+    for(let j=0;j<chunk.length;j++) value=(value>>>8)^crcTable[(value^chunk[j])&255];
+    advance(chunk.length);
+  }
+  return (value^-1)>>>0;
+}
+function record(...fields) {
+  const data=new DataView(new ArrayBuffer(fields.reduce((n,f)=>n+(Array.isArray(f)?4:2),0)));
+  let pos=0;
+  for(const f of fields){
+    if(Array.isArray(f)){ data.setUint32(pos,f[0],true);pos+=4; }
+    else { data.setUint16(pos,f,true);pos+=2; }
+  }
+  return data.buffer;
+}
+async function archive(group,advance) {
+  const local=[],index=[];
+  let offset=0, length=0;
+  for(const {name,file} of group) {
+    const path=new TextEncoder().encode('Games/xbox360/Beatles-Rock-Band/'+name);
+    const crc=await checksum(file,advance);
+    const common=[20,0x800,0,0,33,[crc],[file.size],[file.size],path.length,0];
+    local.push(record([0x04034b50],...common),path,file);
+    index.push(record([0x02014b50],20,...common,0,0,0,[0],[offset]),path);
+    offset+=30+path.length+file.size;
+    length+=46+path.length;
+  }
+  check(offset+length+22<0xffffffff);
+  const end=record([0x06054b50],0,0,group.length,group.length,[length],[offset],0);
+  return new Blob([...local,...index,end],{type:'application/zip'});
+}
+function groups(entries,limit=1024**3) {
+  const parts=[];
+  let size=0;
+  for(const e of entries) {
+    if(!parts.length || size+e.file.size>limit) {parts.push([]);size=0;}
+    parts.at(-1).push(e); size+=e.file.size;
+  }
+  return parts;
+}
+const urls=[];
+function clearParts() {
+  for(const url of urls) URL.revokeObjectURL(url);
+  urls.length=0; $('downloads').replaceChildren(); $('send').hidden=true;
+}
+async function prepare(input) {
+  if(!input.files.length) return;
+  clearParts();
+  const status=$('status'),meter=$('meter');
+  $('pickISO').disabled=$('pickFolder').disabled=true;
+  status.className='';status.textContent='Checking the game…';
+  try {
+    const entries=input.id==='iso'?await disc(input.files[0]):directory(input.files);
+    const total=await validate(entries), parts=groups(entries);
+    let done=0,last=0;
+    meter.hidden=false;meter.value=0;
+    for(const [i,part] of parts.entries()) {
+      status.textContent='Game identified. Preparing ZIP '+(i+1)+' of '+parts.length+'…';
+      const zip=await archive(part,n=>{
+        done+=n;
+        if(performance.now()-last>70){meter.value=done/total;last=performance.now();}
+      });
+      const a=document.createElement('a');
+      a.className='btn'; a.href=URL.createObjectURL(zip); urls.push(a.href);
+      a.download='beatles-game-part-'+String(i+1).padStart(2,'0')+'.zip';
+      a.textContent='Save ZIP '+(i+1)+' · '+Math.ceil(zip.size/1048576)+' MB';
+      a.onclick=()=>a.classList.add('saved');
+      $('downloads').append(a); $('downloads').hidden=true;
+    }
+    status.textContent=entries.length+' game files ready. Allow '+Math.ceil(total/1e8)/10+' GB for the transfer ZIPs.';
+    $('send').hidden=$('downloads').hidden=false;
+  } catch(error) {
+    clearParts(); status.className='error';
+    status.textContent=error.name==='Error'?error.message:'Unable to read the files. Check access and choose the game again.';
+  } finally {
+    meter.hidden=true; input.value='';
+    $('pickISO').disabled=$('pickFolder').disabled=false;
+  }
+}
+for(const [button,input] of [['pickISO','iso'],['pickFolder','folder']]){
+  $(button).onclick=()=>$(input).click();
+  $(input).onchange=()=>prepare($(input));
+}
+</script>
+</html>
