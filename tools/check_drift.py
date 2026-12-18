@@ -38,6 +38,10 @@ def analyze(lines, warmup=30):
     times, guest, played, delay, zeros, corrections = zip(*rows)
     span = times[-1] - times[0]
     gaps = [b-a for a, b in zip(times, times[1:])]
+    # A starving voice can still advance a few samples during a long hitch.
+    # Compare source progress with host elapsed time at normal playback speed.
+    shortfalls = [gap * 1000 - (b - a) / 48
+                  for gap, a, b in zip(gaps, played, played[1:])]
     center, baseline = mean(times), mean(delay)
     slope = (sum((t-center)*(d-baseline) for t, d in zip(times, delay)) /
              sum((t-center)**2 for t in times))
@@ -49,6 +53,8 @@ def analyze(lines, warmup=30):
                 trend_ms_per_hour=round(slope*3600, 3),
                 guest_minus_host_ms=round(guest[-1]-guest[0]-span*1000, 3),
                 longest_log_gap_s=round(max(gaps), 3),
+                max_playback_shortfall_ms=round(max(0, max(shortfalls)), 3),
+                playback_shortfalls_over_42ms=sum(d > 42 for d in shortfalls),
                 nonprogress_intervals=sum(b == a for a, b in zip(played, played[1:])),
                 zero_queue_observations=sum(zeros),
                 max_abs_correction_ppm=max(map(abs, corrections)))

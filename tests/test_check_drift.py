@@ -17,6 +17,14 @@ class DriftTest(unittest.TestCase):
         self.assertEqual(flat["max_abs_correction_ppm"], 125.25)
         self.assertAlmostEqual(analyze(trace(True))["trend_ms_per_hour"], 226, delta=1)
 
+    def test_partial_audio_stall(self):
+        rows = list(trace())[:125]
+        rows[-1] = rows[-1].replace(str(124 * 48000), str(123 * 48000 + 256))
+        info = analyze(rows, warmup=0)
+        self.assertEqual(info['nonprogress_intervals'], 0)
+        self.assertEqual(info['playback_shortfalls_over_42ms'], 1)
+        self.assertAlmostEqual(info['max_playback_shortfall_ms'], 994.667)
+
     def test_bad_sessions(self):
         with self.assertRaises(ValueError):
             analyze([])

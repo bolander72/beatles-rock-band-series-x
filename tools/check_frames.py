@@ -10,6 +10,7 @@ STAGES = ['vblank', 'swap', 'present']
 def summarize(stream, start=0, end=float('inf')):
     samples = []
     pipelines = []
+    attempts = []
     epoch = last = None
     while True:
         raw = stream.read(RECORD.size)
@@ -22,6 +23,7 @@ def summarize(stream, start=0, end=float('inf')):
             continue
         now = row[4]
         if epoch is None:
+            previous_attempts = row[8]
             epoch = last = now
             continue
         if now <= last:
@@ -30,10 +32,14 @@ def summarize(stream, start=0, end=float('inf')):
         if time > end:
             break
         if (last - epoch) / 1000 >= start and row[32] == 0x46524D31:
+            if row[8] < previous_attempts:
+                raise ValueError('Audio counter reset. Use one launch per file.')
+            attempts.append(row[8] - previous_attempts)
             samples.append((time, (now - last) / 1000, row[33:52]))
             if row[83] == 0x50534F31:
                 pipelines.append(row[76:83])
         last = now
+        previous_attempts = row[8]
     if not samples:
         raise ValueError('No complete frame intervals in range. Requires version 20 or newer with diagnostics enabled.')
     span = sum(s[1] for s in samples)
@@ -50,6 +56,18 @@ def summarize(stream, start=0, end=float('inf')):
                             gaps_over_42ms=sum(columns[4]),
                             gaps_over_80ms=sum(columns[5]),
                             empty_intervals=columns[0].count(0))
+    # Compare counters from the same watchdog reads. A completely stuck
+    # presenter reports its gap only when the next frame finally arrives.
+    rates = [count / sample[1] for count, sample in zip(attempts, samples)]
+    result['audio'] = dict(
+        attempts_per_second=round(sum(attempts) / span, 2),
+        minimum_attempts_per_second=round(min(rates), 2),
+        empty_intervals=attempts.count(0),
+        slow_or_empty_present_intervals=sum(
+            r[16] > 0 or not r[12] for _, _, r in samples),
+        slow_or_empty_present_intervals_below_90pct_audio=sum(
+            (r[16] > 0 or not r[12]) and rate < 0.9 * 48000 / 256
+            for (_, _, r), rate in zip(samples, rates)))
     if len(pipelines) == len(samples):
         result['pipelines'] = dict(
             guest_swaps_per_second=round(sum(x[0] for x in pipelines) / span, 3),
@@ -64,8 +82,10 @@ def summarize(stream, start=0, end=float('inf')):
                 sample[2][16] > 0 and not any(build[2:]) for sample, build in zip(samples, pipelines)))
     result['worst_present_intervals'] = [
         dict(end_s=t, peak_gaps_ms=[r[i]/1000 for i in (1, 7, 13)],
-             peak_cost_ms=[r[i]/1000 for i in (2, 8, 14)], skipped_draws=r[18])
-        for t, _, r in sorted(samples, key=lambda s: s[2][13], reverse=True)[:5]]
+             peak_cost_ms=[r[i]/1000 for i in (2, 8, 14)], skipped_draws=r[18],
+             audio_attempts_per_second=round(rate, 2))
+        for (t, _, r), rate in sorted(zip(samples, rates),
+                                      key=lambda pair: pair[0][2][13], reverse=True)[:5]]
     return result
 
 

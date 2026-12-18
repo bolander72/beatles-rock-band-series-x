@@ -88,3 +88,14 @@ The optional frame trace includes guest VdSwap calls and D3D12 pipeline creation
 The primary buffer callback used to defer an open command list whenever *any* pipeline was being built. A swap or another submission path could still send that work. On Xbox, the callback now checks whether the list bound an unpublished pipeline. Once observed, a pending bind keeps the original check for the rest of that list. A ready list can proceed without taking the pipeline queue lock. The submit setting, strict query waits, GPU fences and handling of missing draws are unchanged. Asynchronous cache hits also leave the root signature read to the existing post-publication lookup.
 
 The Windows build runs `test_submission.py` against the prepared command processor. It uses a fake cache and tests the original and Xbox branches with unrelated work queued, pending and mixed binds, a new list, closed lists and disabled submission. It cannot measure driver performance. More frequent submissions could add overhead during compilation. Check frame gaps, audio callback progress, skipped draws and build activity together before drawing conclusions about playability.
+
+## Offline audio and frame comparison
+
+Use one launch per file. Select matching song windows with the frame analyzer and use the drift analyzer on the corresponding audio log. Keep both files private.
+
+```sh
+python3 tools/check_frames.py heartbeat.bin --start 120 --end 180
+python3 tools/check_drift.py xenia.log --warmup 30
+```
+
+The first report pairs Present gaps over 42 ms or intervals with no Present call with audio submission attempts from the same heartbeat. The reference rate is 187.5 attempts per second for one active 48 kHz stream with 256 samples per buffer at normal speed. Below 90% is a screening threshold. Exclude menus, pauses and loading screens when comparing songs. An attempt can fail and does not demonstrate audible playback. The second report checks how far played samples fell behind elapsed time in each log interval, including cases in which a few buffers still played. A shortfall can span multiple heartbeat intervals. Queue growth and clock drift should be checked separately from these interruptions.
