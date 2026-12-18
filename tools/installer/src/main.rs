@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod discovery;
 mod game;
 mod portal;
 use serde::Serialize;
@@ -37,6 +38,10 @@ async fn background<T: Send + 'static>(
         .map_err(|_| "Setup was interrupted. Please try again.")?
 }
 
+#[tauri::command]
+async fn discover() -> Result<Vec<discovery::Console>> {
+    background(|| Ok(discovery::find())).await
+}
 #[tauri::command]
 async fn connect(address: String) -> Result<String> {
     background(move || portal::probe(portal::target(&address)?)).await
@@ -174,7 +179,7 @@ fn main() {
     tauri::Builder::default()
         .manage(Session::default())
         .invoke_handler(tauri::generate_handler![
-            connect, choose, install, stop, finish
+            discover, connect, choose, install, stop, finish
         ])
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

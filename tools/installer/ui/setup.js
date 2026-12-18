@@ -16,7 +16,7 @@ function icon(node,name){
   node.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
 }
 document.querySelectorAll('[data-icon]').forEach(n=>icon(n,n.dataset.icon));
-let pin='',source=null,busy=false,revision=0,timer,auth=null;
+let pin='',source=null,busy=false,revision=0,timer,auth=null,loginRequired=false;
 const text=(id,value)=>{$(id).textContent=value};
 function message(value=''){
   text('error',value);
@@ -32,6 +32,12 @@ function sync(){
   $('iso').disabled=$('folder').disabled=busy||existing;
   $('existing').disabled=busy;
   $('verify').hidden=!pin;
+  if(pin&&loginRequired){
+    $('network').className=auth?'':'waiting';
+    text('network',auth?'Login entered':'Login required');
+  }
+  $('auth').disabled=!pin||busy;
+  $('scan').disabled=busy;
   $('auth').querySelector('span').textContent=auth?'Edit login':'Portal login';
 }
 function popup(which,title){
@@ -55,21 +61,74 @@ $('credentials').onsubmit=e=>{
   $('popup').close();sync();message();
 };
 $('popup').onclose=()=>{$('user').value='';$('password').value=''};
-function connect(){
-  const seq=++revision;
-  const address=$('address').value.trim();
-  pin='';auth=null;message();sync();clearTimeout(timer);
+// A manual edit, rescan or new selection invalidates every older reply
+// and any credentials associated with the previous console.
+function resetConnection(){
+  clearTimeout(timer);
+  pin='';auth=null;loginRequired=false;message();sync();
   $('retry').hidden=true;
   $('network').className='waiting';
+  text('network','');
+  text('fingerprint','');
+  return ++revision;
+}
+function connected(cert,login=false){
+  pin=cert;
+  text('fingerprint',cert.match(/../g).join(' ').toUpperCase());
+  loginRequired=login;
+  $('network').className='';
+  text('network','Connected');
+  sync();
+}
+function manual(fallback=false){
+  resetConnection();
+  $('consoles').hidden=$('searching').hidden=$('manual').hidden=true;
+  $('address').hidden=$('hint').hidden=$('scan').hidden=false;
+  $('address').value='';
+  if(fallback)text('network','No Xbox found');
+  else $('address').focus();
+}
+async function discover(){
+  const seq=resetConnection();
+  $('address').value='';
+  $('address').hidden=$('hint').hidden=$('consoles').hidden=$('scan').hidden=true;
+  $('searching').hidden=$('manual').hidden=false;
+  text('network','Searching…');
+  const select=$('consoles');
+  select.replaceChildren();
+  select.onchange=null;
+  let consoles;
+  try{consoles=await invoke('discover')}catch{consoles=[]}
+  if(seq!==revision)return;
+  if(!consoles.length){manual(true);return}
+  $('searching').hidden=true;
+  select.hidden=$('scan').hidden=false;
+  if(consoles.length>1){
+    select.add(new Option('Choose your Xbox',''));
+    text('network',consoles.length+' consoles found');
+  }
+  consoles.forEach((c,i)=>select.add(new Option(c.name+'  ·  '+c.address.split(':')[0],String(i))));
+  select.onchange=()=>{
+    resetConnection();
+    const chosen=consoles[select.value];
+    $('address').value=chosen?.address||'';
+    if(chosen)connected(chosen.pin,chosen.login);
+  };
+  if(consoles.length===1)select.onchange();
+}
+$('scan').onclick=discover;
+$('manual').onclick=()=>manual();
+function connect(){
+  const seq=resetConnection();
+  const address=$('address').value.trim();
+  $('scan').hidden=!!address;
   text('network',address?'Checking…':'');
   if(!address)return;
   timer=setTimeout(async()=>{
     try{
       const cert=await invoke('connect',{address});
       if(seq!==revision)return;
-      pin=cert;
-      text('fingerprint',cert.match(/../g).join(' ').toUpperCase());
-      $('network').className='';text('network','Connected');
+      connected(cert);
     }catch(e){
       if(seq!==revision)return;
       $('retry').hidden=false;
@@ -126,6 +185,7 @@ $('stop').onclick=async()=>{
 };
 $('install').onclick=async()=>{
   if(busy||$('install').disabled)return;
+  if(loginRequired&&!auth){$('auth').click();return}
   busy=true;sync();message();show('running');
   $('stop').disabled=false;text('stop','Stop after current file');
   const events=new Channel();
@@ -142,12 +202,16 @@ $('install').onclick=async()=>{
     show('setup');
     const error=String(e);
     if(/connection lost|certificate changed|unavailable/i.test(error)){
-      pin='';$('retry').hidden=false;text('network','Reconnect');$('network').className='bad';
+      pin='';$('retry').hidden=$('address').hidden;text('network','Reconnect');$('network').className='bad';
     }
     if(error.includes('No complete game'))$('existing').checked=false;
     message(error);
-    if(error.includes('Access refused'))$('auth').click();
+    if(error.includes('Access refused')&&pin){
+      loginRequired=true;
+      popup('credentials','Device Portal login');
+    }
   }finally{busy=false;sync()}
 };
 $('finish').onclick=()=>invoke('finish');
 sync();
+discover();

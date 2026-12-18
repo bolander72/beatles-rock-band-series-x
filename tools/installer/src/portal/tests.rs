@@ -267,7 +267,19 @@ fn serve(
             }
             headers.push_str(&h.to_lowercase());
         }
-        assert!(headers.contains("authorization: basic "));
+        if !headers.contains("authorization: basic ") {
+            assert!(line.starts_with("GET /api/resourcemanager/processes "));
+            assert!(!headers.contains("authorization:") && !headers.contains("cookie:"));
+            if state.lock().unwrap().reject {
+                write!(
+                    stream.get_mut(),
+                    "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                )
+                .unwrap();
+                stream.get_mut().flush().unwrap();
+                continue;
+            }
+        }
         if line.starts_with("POST") {
             assert!(headers.contains("x-csrf-token: sample"));
             assert!(headers.contains("cookie: csrf-token=sample"))
@@ -299,6 +311,10 @@ fn encrypted_transfer_resume_and_registration() {
         thread::spawn(move || serve(listener, state, stop))
     };
     let pin = probe(addr).unwrap();
+    assert_eq!(identify(addr), Some((pin.clone(), false)));
+    state.lock().unwrap().reject = true;
+    assert_eq!(identify(addr), Some((pin.clone(), true)));
+    state.lock().unwrap().reject = false;
     let portal = |pin| Portal::new(addr, pin, "dev".into(), "test".into()).unwrap();
     assert!(portal("0".repeat(64)).idle().is_err());
     let client = portal(pin);

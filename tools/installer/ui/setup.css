@@ -26,7 +26,7 @@ header,.inline,.platform,.link,button,.tick,.field,.file,.privacy,.success{displ
 header,.inline{justify-content:space-between;gap:8px}
 header{margin-bottom:clamp(22px,5vh,50px)}
 .platform{font-size:12px;letter-spacing:.135em;font-weight:760;text-transform:uppercase;color:var(--teal);gap:11px}
-button,input{font:inherit;color:inherit}
+button,input,select{font:inherit;color:inherit}
 button{background:none;justify-content:center;gap:8px;cursor:pointer;font-weight:600;transition:background .15s,box-shadow .15s,transform .15s;border:none;padding:5px;border-radius:8px}
 button:disabled{cursor:default}
 button:enabled:hover{background:#122d2710}
@@ -46,7 +46,10 @@ strong,label{font-weight:640}
 .field,.file,.choices button,.secondary,dialog input{background:#fffeFA;border:1px solid var(--rule);border-radius:11px;padding:13px 15px;box-shadow:0 2px 2px #142b2110;min-height:51px}
 .field,.file{gap:12px;margin-top:9px;color:var(--teal)}
 .field{padding:0 12px 0 15px}.field:focus-within,dialog input:focus{border-color:var(--teal);box-shadow:0 0 0 3px #23827022}
-.field input{background:transparent;min-width:0;flex:1;outline:none;border:none;color:#1d2929;font-variant-numeric:tabular-nums;padding:11px 0;font-size:16px}
+.field input,.field select{background:transparent;min-width:0;flex:1;outline:none;border:none;color:#1d2929;font-variant-numeric:tabular-nums;padding:11px 0;font-size:16px}
+.field select{cursor:pointer;text-overflow:ellipsis}
+#searching{font-size:14px;color:var(--dim)}
+#auth:disabled{opacity:.5}
 input::placeholder{color:#858c86}
 #network,#checked,#verify{font-size:12px;font-weight:600;color:var(--teal)}
 #network:not(:empty):before,#checked:before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;margin-right:6px;vertical-align:1px;border-radius:100%}

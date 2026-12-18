@@ -23,7 +23,7 @@ Known issues include intermittent silent or stuttering intros, fretboard freezes
 
 For the Xbox 360 game file or ISO, see [Vimm's Lair – Xbox 360 Vault](https://vimm.net/vault/78877). This is an external listing and availability may change. Use a copy you're authorized to obtain and play. The launcher does not download or include game files, music, charts, DLC, console keys or firmware.
 
-**The launcher needs the complete extracted game folder.** If you have an ISO, extract it first with an Xbox 360 image tool such as [extract-xiso](https://github.com/XboxDev/extract-xiso). If you already have a folder containing `default.xex` and `gen/`, keep it intact. The transfer helper checks for the Xbox 360 title ID `454108B1` and the accompanying game data.
+**The launcher needs the complete extracted game folder.** The desktop setup preview reads an ISO directly. For manual installation, extract the ISO first with an Xbox 360 image tool such as [extract-xiso](https://github.com/XboxDev/extract-xiso). If you already have a folder containing `default.xex` and `gen/`, keep it intact. The transfer helper checks for the Xbox 360 title ID `454108B1` and the accompanying game data.
 
 The default location on the Xbox is `D:/DevelopmentFiles/Games/xbox360/Beatles-Rock-Band/`. Keep all files from the extracted game, including these key files.
 
@@ -36,6 +36,10 @@ Beatles-Rock-Band/
 ```
 
 ## Install and play
+
+**Desktop setup preview for Mac and Windows** · Follow the [Beatles Setup guide](tools/installer/README.md). Enable Device Portal in Dev Home and open the setup app on the same home network. It looks for your Xbox automatically. Confirm your console, choose your ISO or extracted folder and click **Install on Xbox**. If discovery is blocked, enter the address shown under **Remote access**. This preview has not yet been verified on a physical Xbox.
+
+### Manual installation
 
 1. **Open Device Portal.** In Xbox Developer Mode, go to **Dev Home → Remote access**. Enable Device Portal and open the address shown on the Xbox in a browser on a Mac or PC on the same network.
 2. **Install the launcher.** In Device Portal, enable **Settings → Preference → Treat UWP apps as games by default**. Under **Home → Add**, install the x64 launcher APPX and include the Microsoft x64 VCLibs dependency if requested. For an existing installation, check **Dev Home → launcher → View → Details → App type → Game**. Back up local saves before updating.

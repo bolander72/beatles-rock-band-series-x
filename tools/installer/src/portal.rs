@@ -133,6 +133,37 @@ pub fn probe(addr: SocketAddr) -> Result<String> {
     ))
 }
 
+// Anonymous, read-only first contact. Take the pin from this same TLS
+// connection. No retries, redirects, cookies, proxies or login credentials.
+pub fn identify(addr: SocketAddr) -> Option<(String, bool)> {
+    let response = Client::builder()
+        .use_preconfigured_tls(tls(None))
+        .tls_info(true)
+        .http1_only()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(2))
+        .build()
+        .ok()?
+        .get(format!("https://{addr}/api/resourcemanager/processes"))
+        .send()
+        .ok()?;
+    let cert = response
+        .extensions()
+        .get::<reqwest::tls::TlsInfo>()?
+        .peer_certificate()?;
+    let pin = digest(&CertificateDer::from(cert));
+    match response.status().as_u16() {
+        401 | 403 => Some((pin, true)),
+        200 => {
+            let data: Value = serde_json::from_reader(response.take(2 << 20)).ok()?;
+            data["Processes"].as_array()?;
+            Some((pin, false))
+        }
+        _ => None,
+    }
+}
+
 pub struct Portal {
     client: Client,
     root: Url,

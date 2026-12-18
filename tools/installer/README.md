@@ -6,11 +6,17 @@ The Tauri 2 app installs the **0.6.0.22 preview** of the Xbox Series X launcher.
 
 1. Enable Developer Mode and open **Dev Home → Remote access → Device Portal**. Fully quit the game. Use a trusted home network, check free developer storage and back up existing saves.
 2. Unzip the kit and open **Beatles Setup**. On Windows keep the payload folder next to the executable. Windows needs the WebView2 runtime. The preview has no publisher signature or notarization. Keep OS protections enabled if a computer blocks it.
-3. Enter the private IPv4 address shown on the console. The default HTTPS port is 11443. Confirm the address and certificate fingerprint match your console before sending anything. If needed, use the **Portal login** you set in Dev Home.
+3. Allow local network access if prompted. Setup selects a single available Xbox automatically. If several appear, choose yours. Check the address against Dev Home and use **View certificate** to confirm the fingerprint before sending files or entering your **Portal login**. Use only the credentials you set in Dev Home.
 4. Select your own Xbox 360 ISO or the folder containing default.xex and gen. For launcher updates the existing game option checks DevelopmentFiles/Games/xbox360/Beatles-Rock-Band. Click **Install on Xbox** and keep the computer awake.
 5. Once registration is confirmed, check **View → Details → App type → Game** on the tile. Connect your Xbox Riffmaster receiver and open the game.
 
 Only the chosen folder or image is read for game data. Choose a folder dedicated to the game. Setup checks the title ID and required files, then skips existing files matching by name and size. It checks uploaded lengths, which cannot prove byte-for-byte integrity. It sends the executable last. Stop requests take effect between files. To resume, select the same source again. If a partial Xbox file differs in size, back up the existing folder and inspect it in Device Portal. Setup will not replace it or remove saves.
+
+## If no console appears
+
+Keep Dev Home open and make sure the computer and Xbox are on the same home network. Click the refresh icon beside **Your Xbox**. Guest Wi-Fi, VPNs and local network permissions can prevent discovery. You can also type the private IPv4 address from **Dev Home → Remote access** into the address field. Setup uses HTTPS port 11443.
+
+On startup and refresh, Setup looks for [Xbox SmartGlass replies](https://openxbox.org/smartglass-documentation/simple_message/) and [Xbox Device Portal announcements](https://learn.microsoft.com/en-us/windows/advanced-settings/device-portal#dns-sd) on the local network. It makes a read-only HTTPS check without credentials for up to eight distinct local candidates. Discovery does not establish ownership of a device. Use a trusted network. Changing consoles or refreshing clears the login. Installation starts only when you choose **Install on Xbox** or **Update launcher**.
 
 ## Development
 
@@ -20,6 +26,8 @@ Use Rust 1.90 or newer and the [Tauri prerequisites](https://v2.tauri.app/start/
 cargo test --locked
 cargo run --locked
 ```
+
+To check discovery on a home network, run `cargo test --locked local_discovery -- --ignored --nocapture`. The output contains counts only. The optional UI test uses Playwright with Chrome. Run `node tests/test_discovery.cjs` from the repository root with Playwright installed.
 
 The test portal uses an ephemeral TLS certificate on loopback. No hardware, credentials or game files are required. The desktop app only accepts private IPv4 addresses. It pins the certificate returned by the initial anonymous handshake for all subsequent requests on that connection. Recheck the fingerprint on each setup. The app does not store portal passwords on disk.
 

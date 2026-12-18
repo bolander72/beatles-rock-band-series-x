@@ -34,13 +34,14 @@ def build_macos(root):
     run('lipo', '-create', *binaries, '-output', exe)
     with (app / 'Info.plist').open('wb') as stream:
         plistlib.dump(dict(CFBundleExecutable=exe.name, CFBundleName=NAME,
-                           CFBundlePackageType='APPL', CFBundleVersion='2',
-                           CFBundleShortVersionString='0.2.0',
+                           CFBundlePackageType='APPL', CFBundleVersion='3',
+                           CFBundleShortVersionString='0.2.1',
                            CFBundleIconFile='icon.icns',
                            CFBundleIdentifier='com.bolander72.beatles-setup',
                            LSMinimumSystemVersion='11.0',
                            NSHighResolutionCapable=True,
-                           NSLocalNetworkUsageDescription='Send your game and launcher to your Xbox over your home network.'), stream)
+                           NSBonjourServices=['_wdp._tcp'],
+                           NSLocalNetworkUsageDescription='Find your Xbox and transfer your game and launcher on your home network.'), stream)
     return resources
 
 

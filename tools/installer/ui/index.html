@@ -26,9 +26,14 @@
 <h1>Set up your Xbox</h1>
 <p class="subtitle">Keep Dev Home open and the game closed. Connect both devices to the same network.</p>
 <div class="block">
-<div class="inline"><label for="address">Console address</label><span role="status" id="network"></span></div>
-<div class="field"><i data-icon="console"></i><input autofocus id="address" placeholder="192.168.1.30:11443" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="retry" title="Retry connection" aria-label="Retry connection" hidden><i data-icon="retry"></i></button></div>
-<div class="inline detail"><span id="hint">Dev Home → Remote access</span>
+<div class="inline"><strong>Your Xbox</strong><span role="status" id="network"></span></div>
+<div class="field"><i data-icon="console"></i>
+<span id="searching">Looking for consoles nearby…</span>
+<select id="consoles" aria-label="Choose your Xbox" hidden></select>
+<input hidden id="address" aria-label="Console address from Dev Home, Remote access" placeholder="192.168.1.30:11443" autocapitalize="off" autocomplete="off" spellcheck="false">
+<button id="retry" title="Retry connection" aria-label="Retry connection" hidden><i data-icon="retry"></i></button>
+<button id="scan" title="Find Xbox again" aria-label="Find Xbox again" hidden><i data-icon="retry"></i></button></div>
+<div class="inline detail"><button class="link" id="manual">Enter address manually</button><span id="hint" hidden>Dev Home → Remote access</span>
 <button class="link" id="auth"><i data-icon="key"></i><span>Portal login</span></button></div>
 <button id="verify" class="link" hidden>View certificate</button>
 </div>
@@ -68,13 +73,13 @@
 <div class="inline"><h2 id="heading"></h2><button aria-label="Close" id="dismiss"><i data-icon="close"></i></button></div>
 <div id="tips">
 <ol class="instructions">
-<li>Activate Xbox Developer Mode and open <b>Dev Home → Remote access</b>. Enable <b>Device Portal</b> and enter its address. Use the standard HTTPS port 11443.</li>
+<li>Activate Xbox Developer Mode and open <b>Dev Home → Remote access</b>. Enable <b>Device Portal</b> and allow local network access on your computer. If your Xbox doesn’t appear, click the refresh icon or enter the address shown in Dev Home. Use port 11443.</li>
 <li>If you enabled authentication, select <b>Portal login</b>. Use a trusted home network and confirm the console address before continuing.</li>
 <li>Use your own Xbox 360 ISO or choose the extracted folder containing <b>default.xex</b> and <b>gen</b>. Unpack ZIP or 7z files first.</li>
 <li>For updates, back up your saves. The existing game option looks under <b>DevelopmentFiles/Games/xbox360/Beatles-Rock-Band</b>.</li>
 </ol>
 <p>Setup skips files with matching names and sizes and stops on conflicts. It checks the title ID and file sizes. It can’t verify every byte of an existing game.</p>
-<small>Setup 0.2.0 · Launcher preview 0.6.0.22<br>Unofficial community project. Game files are not included.</small></div>
+<small>Setup 0.2.1 · Launcher preview 0.6.0.22<br>Unofficial community project. Game files are not included.</small></div>
 <form id="credentials" hidden>
 <p>Only enter the Device Portal credentials you set in Dev Home. Never enter your Microsoft or Xbox account password.</p>
 <label>Username<input autocomplete="off" id="user" spellcheck="false"></label>
