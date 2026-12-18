@@ -92,3 +92,45 @@ edit(video, anchor, '''#if XE_PLATFORM_WINRT
   beatles::FrameSample guest_swap_sample(beatles::guest_swap_stage);
 #endif
 ''' + anchor)
+
+# Async draws already return before binding a missing pipeline. Track the
+# actual deferred handles too, so a pending bind from another path still
+# falls back to Xenia's global check. Do not change strict query waits.
+processor_header = 'gpu/d3d12/d3d12_command_processor.h'
+anchor = '  bool submission_open_ = false;'
+edit(processor_header, anchor, anchor + '''
+#if XE_PLATFORM_WINRT
+  bool submission_has_pending_pipeline_ = false;
+#endif''')
+anchor = '    submission_open_ = true;'
+edit(swap, anchor, anchor + '''
+#if XE_PLATFORM_WINRT
+    submission_has_pending_pipeline_ = false;
+#endif''')
+if (root / 'src/xenia' / swap).read_text().count('SetPipelineStateHandle(') != 1:
+    raise RuntimeError('Review all deferred pipeline bindings before enabling early submission')
+anchor = '    deferred_command_list_.SetPipelineStateHandle('
+edit(swap, anchor, '''#if XE_PLATFORM_WINRT
+    // Published states stay valid until shutdown. Keep a pending bind
+    // latched until this list closes, even if a later bind is ready.
+    if (!pipeline_cache_->GetD3D12PipelineByHandle(pipeline_handle)) {
+      submission_has_pending_pipeline_ = true;
+    }
+#endif
+''' + anchor)
+anchor = '''  if (cvars::d3d12_submit_on_primary_buffer_end && submission_open_ &&
+      CanEndSubmissionImmediately()) {'''
+edit(swap, anchor, '''  if (cvars::d3d12_submit_on_primary_buffer_end && submission_open_ &&
+#if XE_PLATFORM_WINRT
+      (!submission_has_pending_pipeline_ || CanEndSubmissionImmediately())) {
+#else
+      CanEndSubmissionImmediately()) {
+#endif''')
+
+# ConfigurePipeline's two cache hits used to read a worker-owned field
+# before the state was published. Async draws already re-fetch it after
+# the acquire load in IssueDraw. Leave synchronous lookups unchanged.
+for handle in ('current_pipeline_', 'found_pipeline'):
+    anchor = f'*root_signature_out = {handle}->description.root_signature;'
+    edit(cache, anchor, f'''*root_signature_out =
+          use_async ? nullptr : {handle}->description.root_signature;''')
