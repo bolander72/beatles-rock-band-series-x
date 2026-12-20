@@ -69,6 +69,8 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
         .locator('.sleeve img')
         .evaluate((img) => Math.min(img.naturalWidth, img.naturalHeight));
       assert(resolution >= 2 * sleeve[0], 'Provide enough cover detail for a 2x display');
+      assert.doesNotMatch(await page.locator('body').textContent(), /\u2197/);
+      assert.equal(await page.locator('a[href^="https:"]:not(.button) svg').count(), 0);
       assert.deepEqual(await page.locator('#contribute .links a').allTextContents(), [
         'Read the agent guide',
         'Browse GitHub',
