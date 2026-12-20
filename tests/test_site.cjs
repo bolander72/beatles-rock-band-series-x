@@ -42,6 +42,15 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
       assert.equal(sleeve[0], sleeve[1]);
       assert.equal(vinyl[0], vinyl[1]);
       assert(vinyl[0] > 0 && vinyl[0] < sleeve[0]);
+      const resolution = await page.locator('.sleeve img').evaluate((img) =>
+        Math.min(img.naturalWidth, img.naturalHeight),
+      );
+      assert(resolution >= 2 * sleeve[0], 'Provide enough cover detail for a 2x display');
+      assert.deepEqual(await page.locator('#contribute .links a').allTextContents(), [
+        'Read the agent guide',
+        'Browse GitHub',
+        'Share a playtest report',
+      ]);
       const checks = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth > innerWidth,
         missingTargets: [...document.querySelectorAll('a[href^="#"]')]
