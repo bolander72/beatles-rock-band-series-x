@@ -12,12 +12,11 @@ Once you've set up the game and your local save profile, open **The Beatles: Roc
 
 **Experimental.** There is no public stable release yet. You can [build the launcher](#build-and-source) or check [Releases](https://github.com/bolander72/beatles-rock-band-series-x/releases) for published packages.
 
-| Source | Version | What's been tested |
-| --- | --- | --- |
-| `main` | 0.6.0.17 | Includes a timing correction for gradual audio drift. Earlier Series X builds demonstrated direct startup, one Riffmaster and Story save recovery. |
-| [Series X test branch](https://github.com/bolander72/beatles-rock-band-series-x/tree/codex/series-x-direct-launch) | 0.6.0.22 | The [Windows build and automated tests](https://github.com/bolander72/beatles-rock-band-series-x/actions/runs/50218075859) passed. Changes to graphics scheduling still need gameplay verification on Series X. |
+The **Beatles Setup 0.2.1** wizard for macOS, Windows and [Ubuntu 24.04 x64](https://github.com/bolander72/beatles-rock-band-series-x/releases/download/setup-v0.2.1/beatles-setup_0.2.1_amd64.deb) installs **launcher 0.6.0.22**. The [packaged Windows build](https://github.com/bolander72/beatles-rock-band-series-x/actions/runs/50218075859) passed its automated tests.
 
-Known issues include intermittent silent or stuttering intros, fretboard freezes and audio timing problems during longer sessions. See [audio diagnostics](docs/AUDIO-DIAGNOSTICS.md) and the [validation checklist](docs/VALIDATION.md).
+`main` includes the 0.6.0.22 launcher changes for direct startup, guitar input, audio drift and frame pacing. Earlier Series X builds demonstrated direct startup, one Riffmaster and Story save recovery. The latest graphics scheduling changes still need gameplay verification on Series X.
+
+Known issues include intermittent silent or stuttering intros, fretboard freezes and audio timing problems during longer sessions. See the [Series X audit](docs/SERIES-X-AUDIT.md), [audio diagnostics](docs/AUDIO-DIAGNOSTICS.md) and the [validation checklist](docs/VALIDATION.md).
 
 ## Game files and ISO
 

@@ -16,6 +16,7 @@ struct AudioDiagnosticConfig {
   bool enabled = false;
   uint32_t queued_frames = 64;
   bool dedicated_xma_thread = false;
+  bool legacy_video = false;
 };
 inline AudioDiagnosticConfig ReadAudioDiagnosticConfig(
     const std::filesystem::path& path = kAudioDiagnosticControl) noexcept {
@@ -49,6 +50,9 @@ inline AudioDiagnosticConfig ReadAudioDiagnosticConfig(
         const auto number = std::stoul(value, &used);
         if (used != value.size() || number < 4 || number > 64) return {};
         result.queued_frames = static_cast<uint32_t>(number);
+      } else if (key == "video_pacing") {
+        if (value != "legacy" && value != "fixed") return {};
+        result.legacy_video = value == "legacy";
       } else if (key == "decoder_thread") {
         if (value != "inline" && value != "dedicated") return {};
         result.dedicated_xma_thread = value == "dedicated";

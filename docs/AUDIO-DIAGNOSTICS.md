@@ -56,3 +56,46 @@ Candidate 17 retains the fractional microsecond remainder separately for each au
 The live calibration file was read without writing it after that session and matched its startup snapshot and the earlier working copy exactly. The lifetime playback-sample deficit accumulated during the startup movie is not an in-song offset measurement: song playback establishes its own starting point.
 
 The independent observer also showed repeatedly slow startup callbacks lasting around one to two seconds. They kept making progress, so no five-second stall trace was triggered. Candidate 17 uses a 500 ms capture threshold while retaining at most three captures per session and five seconds between captures. This is an opt-in diagnostic change to identify the startup bottleneck, not a claimed startup performance fix. The binary trace format, privacy boundary and resume-before-write behavior are unchanged.
+
+## Candidate 19 – silent startup
+
+Version 18 can enter the menu with no sound. Native stacks locate the audio worker inside the guest callback's multiple-object wait during both slow and stalled starts. A later launch can reach normal playback. The drift controller requires a running output stream and cannot recover a blocked callback. Recalibration will not unblock it.
+
+There is a separate, reproducible ordering defect. RegisterClient wakes the audio worker under the shared lock, then drops that lock before the kernel export stores the guest render handle. Version 19 holds the same recursive lock through that write. The registration regression test forces a competing scan into the gap. This closes that race. Its connection to the long wait remains unproven.
+
+With diagnostics enabled the worker publishes its current KeWaitForMultipleObjects arguments. An observed wait is sampled passively in the regular heartbeat, skipping stack suspension. There is no injected signal, timeout, event probe, callback cancellation or fallback PCM. Other phases retain the bounded stack diagnostic. Keep files local.
+
+In a kind 1 heartbeat with flag 0x80, guest_lr holds the return address. The otherwise unused pcs words 0–3 hold the wait sequence number, packed arguments, raw timeout ticks and previous result (initially UINT32_MAX). Arguments contain count in bits 0–31, wait type from bit 32, alertable in bit 40 and timeout present in bit 41. For the first eight targets, pcs[4+i] packs the guest object address below the XObject type. The three rvas words at 3*i contain signal/reset counts (low/high), pulse/other waiter completion counts (low/high), and last observed signaling thread ID. These are operation samples during that wait. They can miss activity at boundaries and do not prove event state. No native object pointers are serialized.
+
+Check several full launches through intro and menu, then sustained play. If silent, save the trace before relaunch. Compare wait IDs across heartbeats to distinguish a single blocked wait from repeated short waits. Check output progress and queue growth separately after startup. Successful playback on one launch does not establish a reliable fix.
+
+## Candidate 20 – fretboard frame pacing
+
+The old WinRT limiter re-started each 60 Hz interval at its actual wakeup, then slept another 15 ms after dispatching the guest interrupt. Its polling loop also advanced the vertical counter and looked up the display resolution on each spin. The new 1x, 60 Hz path runs at normal thread priority, sets fixed deadlines on the monotonic clock and subtracts interrupt work from the next wait. It advances the register once per interrupt. A delay of half a frame or more starts a fresh schedule to avoid a burst of interrupts. Other speeds and frame rates use the upstream timing loop. Vsync, resolution, GPU presentation flags, controller sampling and calibration remain unchanged.
+
+With diagnostics enabled, compare the default against an explicit video_pacing=legacy control on a separate launch. Test the same song and same difficulty twice on each path, allowing the shader cache to warm. Note elapsed seconds from startup. Use the private heartbeat file locally with `python3 tools/check_frames.py FILE --start 90 --end 240` for a 90–240 second window. Exclude loading screens and pauses. In each worst interval, gaps and costs are ordered by guest vblank interrupt, D3D12 guest swap, then DXGI Present call. Compare gap counts relative to the title's own frame rate. A game rendering at 30 fps naturally exceeds 25 ms. These are software call timings, not TV scanout timestamps or controller latency. A count of skipped draws indicates missing asynchronous pipelines, not necessarily visible missing frames. The observer records no video, audio or controller content.
+
+## Candidate 21 – graphics compilation during play
+
+In version 20, the asynchronous D3D12 storage loader can expand the pipeline pool to nearly every logical processor even when the normal configuration asks for two. Only the blocking load path retires the extra workers. A draw can be skipped while its pipeline waits in the same priority queue as speculative work. A skipped draw does not by itself imply the entire frame was late.
+
+On WinRT the candidate keeps the configured pool during nonblocking loads, runs its workers below normal priority and promotes queued pipelines that the renderer is waiting for. A draw never waits for compilation or the queue lock. Promotion preserves the existing priority within the requested group and never queues a duplicate or moves work already in progress. A possible tradeoff is a longer time to finish speculative work or more missing draws before a pipeline becomes available. This needs comparison on hardware, including a fresh start and first and repeated plays of the same song.
+
+The optional frame trace includes guest VdSwap calls and D3D12 pipeline creation. In a kind 1 heartbeat, rvas[24..31] contain guest swap count, peak guest swap interval in microseconds, builds started and finished, builds still active, peak observed simultaneous starts, longest completed build in microseconds and marker 0x50534F31. The lower 24 words remain reserved for guest audio wait information. Counters can straddle interval boundaries. The analyzer reports intervals with a Present gap above 42 ms split by whether pipeline creation was observed. A peak build duration includes time waiting on the driver and scheduling. It cannot distinguish the driver from CPU contention. Version 20 files still work without the additional fields.
+
+## Candidate 22 – submit ready work during compilation
+
+The primary buffer callback used to defer an open command list whenever *any* pipeline was being built. A swap or another submission path could still send that work. On Xbox, the callback now checks whether the list bound an unpublished pipeline. Once observed, a pending bind keeps the original check for the rest of that list. A ready list can proceed without taking the pipeline queue lock. The submit setting, strict query waits, GPU fences and handling of missing draws are unchanged. Asynchronous cache hits also leave the root signature read to the existing post-publication lookup.
+
+The Windows build runs `test_submission.py` against the prepared command processor. It uses a fake cache and tests the original and Xbox branches with unrelated work queued, pending and mixed binds, a new list, closed lists and disabled submission. It cannot measure driver performance. More frequent submissions could add overhead during compilation. Check frame gaps, audio callback progress, skipped draws and build activity together before drawing conclusions about playability.
+
+## Offline audio and frame comparison
+
+Use one launch per file. Select matching song windows with the frame analyzer and use the drift analyzer on the corresponding audio log. Keep both files private.
+
+```sh
+python3 tools/check_frames.py heartbeat.bin --start 120 --end 180
+python3 tools/check_drift.py xenia.log --warmup 30
+```
+
+The first report pairs Present gaps over 42 ms or intervals with no Present call with audio submission attempts from the same heartbeat. The reference rate is 187.5 attempts per second for one active 48 kHz stream with 256 samples per buffer at normal speed. Below 90% is a screening threshold. Exclude menus, pauses and loading screens when comparing songs. An attempt can fail and does not demonstrate audible playback. The second report checks how far played samples fell behind elapsed time in each log interval, including cases in which a few buffers still played. A shortfall can span multiple heartbeat intervals. Queue growth and clock drift should be checked separately from these interruptions.

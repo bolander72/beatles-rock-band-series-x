@@ -20,11 +20,11 @@ template<class T>struct ConfigVar:Base{T& value;explicit ConfigVar(T&v):value(v)
 ConfigVar<std::string> game(cvars::party_game);ConfigVar<bool> automatic(cvars::party_autolaunch);
 std::map<std::string,Base*> vars{{"party_game",&game},{"party_autolaunch",&automatic}};auto*ConfigVars=&vars;
 }
-namespace config {void SaveConfig(){}}
+namespace config {unsigned saves=0; void SaveConfig(){++saves;}}
 namespace winrt::Windows::System {uint64_t memory_limit=uint64_t(5)<<30;struct MemoryManager {static uint64_t AppMemoryUsageLimit(){return memory_limit;}};}
 namespace UWP {
 std::vector<std::tuple<std::string,std::string>> games;
-auto GetGames(){return games;}void RefreshPaths(){}
+unsigned scans=0; auto GetGames(){return games;}void RefreshPaths(){++scans;}
 bool SameStoragePath(const std::string&a,const std::string&b){return beatles::PathKey(a)==beatles::PathKey(b);}
 }
 namespace xe::hid {struct X_INPUT_CAPABILITIES{int sub_type=6;};}
@@ -85,6 +85,24 @@ int main(){
   xe::app::EmulatorWindow w;
   xe::app::EmulatorWindow::WinRTFrontendDialog d(w);
   assert(d.LaunchPartyGame(true));assert(w.launches==1 && w.e.k.native_calls==1);
+  assert(UWP::scans==1 && config::saves==1 && cvars::party_game==game);
+ }
+ {
+  xe::app::EmulatorWindow w;
+  xe::app::EmulatorWindow::WinRTFrontendDialog d(w);
+  assert(d.LaunchPartyGame(true) && w.launches==1 && w.e.k.native_calls==1);
+  assert(UWP::scans==1 && config::saves==1 && !d.party_scanned_);
+ }
+ {
+  xe::app::EmulatorWindow w;
+  xe::app::EmulatorWindow::WinRTFrontendDialog d(w);
+  cvars::party_game=game+".missing";
+  assert(!d.LaunchPartyGame(true) && w.e.k.native_calls==0);
+  assert(UWP::scans==1 && config::saves==1);
+  d.RefreshPartyGames();
+  assert(UWP::scans==2 && d.party_games_.size()==1);
+  assert(!d.LaunchPartyGame(true) && w.launches==0);
+  cvars::party_game=game;
  }
  {
   xe::app::EmulatorWindow w;w.e.k.native_ok=false;

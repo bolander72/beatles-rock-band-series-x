@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstdio>
 #include <stdexcept>
+#include <thread>
 
 struct Thread {
   bool can_suspend = true;
@@ -14,7 +15,45 @@ struct Thread {
   }
   bool Resume() { ++resumes; assert(suspend_count); --suspend_count; return true; }
 };
+static void TestAudioWaitTrace() {
+  using Trace = beatles::AudioWaitTrace;
+  Trace trace;
+  beatles::AudioWatchdogRecord record;
+  assert(!trace.Snapshot(record));
+  int objects[10]{};
+  Trace::Target targets[8]{};
+  for (uint32_t i = 0; i < 8; ++i) targets[i] = {&objects[i], 100 + i, 2};
+  beatles::trace_audio_worker = true;
+  trace.Begin(10, 1, true, false, 0, 123, targets);
+  trace.Observe(&objects[0], Trace::Op::OtherWake, [] { return 9u; });
+  std::thread sender([&] {
+    assert(!beatles::trace_audio_worker);
+    auto id = [] { return 42u; };
+    trace.Observe(&objects[9], Trace::Op::Signal, id);
+    trace.Observe(&objects[0], Trace::Op::Signal, id);
+    trace.Observe(&objects[0], Trace::Op::Reset, id);
+    trace.Observe(&objects[0], Trace::Op::OtherWake, id);
+    trace.Observe(&objects[7], Trace::Op::Pulse, id);
+  });
+  sender.join();
+  assert(trace.Snapshot(record) && record.flags == 128 && record.guest_lr == 123);
+  assert(record.pcs[0] == 1 && record.pcs[1] == 0x1010000000aULL);
+  assert(record.pcs[4] == 0x200000064ULL && record.pcs[11] == 0x20000006bULL);
+  assert(record.rvas[0] == 0x100000001ULL && record.rvas[1] == 0x100000000ULL);
+  assert(record.rvas[2] == 42 && record.rvas[22] == 1);
+  trace.End(7);
+  record = {};
+  assert(!trace.Snapshot(record));
+  trace.Begin(1, 0, false, true, 5000, 456, targets);
+  assert(trace.Snapshot(record) && record.pcs[0] == 2 && record.pcs[3] == 7);
+  assert(record.pcs[1] == 0x20000000001ULL && record.pcs[2] == 5000);
+  assert(!record.rvas[0] && !record.rvas[1] && !record.rvas[22]);
+  trace.End(0);
+  beatles::trace_audio_worker = false;
+}
+
 int main() {
+  TestAudioWaitTrace();
   beatles::AudioStallPolicy policy;
   assert(!policy.Tick(0, {}, false));
   assert(!policy.Tick(9000, {}, false));

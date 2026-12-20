@@ -17,13 +17,14 @@ tracked = subprocess.check_output(
 files = {Path(n.decode()) for n in tracked.split(b'\0') if n}
 files.update(Path('xenia-canary-uwp') / n for n in (
     'riffinput.cpp', 'riffinput.def', 'riffmaster_mapping.h',
+    'pipeline_schedule.h', 'frame_pacing.h', 'audio_drift.h', 'riffmaster_sample.h',
     'riffmaster_full_mapping.h', 'riffmaster_slots.h', 'riffmaster_sensitivity.h',
     'guitar_ui_release.h', 'party_launch.h', 'party_frontend.inc',
     'console_accounts.h', 'console_accounts.cc', 'console_profiles.h',
     'console_profile_storage.h', 'console_profile_migration.h',
     'console_title_account_guard.inc', 'audio_diagnostics.h',
     'calibration_restore.h', 'calibration_restore_storage.h',
-    'audio_stall_watchdog.h', 'audio_stall_watchdog.inc'))
+    'audio_wait_trace.h', 'audio_stall_watchdog.h', 'audio_stall_watchdog.inc'))
 with tarfile.open(a.output, 'w:gz') as archive:
     for relative in sorted(files):
         if relative.name == 'GameInput.h' or '.git' in relative.parts:

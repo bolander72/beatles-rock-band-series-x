@@ -1,6 +1,8 @@
 // MIT. Bounded opt-in audio stall diagnostics; no audio recording.
 #pragma once
 #include <cstdint>
+#include "audio_wait_trace.h"
+#include "frame_pacing.h"
 
 namespace beatles {
 struct AudioWatchdogRecord {

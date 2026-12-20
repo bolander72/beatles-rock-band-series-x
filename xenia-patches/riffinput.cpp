@@ -6,6 +6,7 @@
 #include <wrl/client.h>
 #include <GameInput.h>
 #include <array>
+#include <chrono>
 #include <cstdio>
 #include <cstdarg>
 #include <share.h>
@@ -16,7 +17,7 @@
 #include "riffmaster_mapping.h"
 #include "riffmaster_full_mapping.h"
 #include "riffmaster_slots.h"
-#include "riffmaster_sensitivity.h"
+#include "riffmaster_sample.h"
 namespace {
 using Microsoft::WRL::ComPtr;
 bool EnsureApartment(){
@@ -71,15 +72,13 @@ struct Guitar {
  DWORD packet=1;
  ULONGLONG lastLog=0;
  HRESULT lastReading=E_PENDING;
- ULONGLONG lastPoll=0,lastSensorAt=0;
- bool pollValid=false;
- xe::hid::riffmaster::FullState cached{},sensors{};
+ xe::hid::riffmaster::GuitarSample sample;
  winrt::Windows::Gaming::Input::RawGameController buttonsDevice{nullptr};
  std::vector<int32_t> labels;
  winrt::com_array<bool> pressed;
  winrt::com_array<double> axes;
  winrt::com_array<winrt::Windows::Gaming::Input::GameControllerSwitchPosition> switches;
- ULONGLONG buttonsEnumeratedAt=0;
+ ULONGLONG enumerateAfter=0;
  unsigned tiltGain=xe::hid::riffmaster::kDefaultTiltGainPercent;
  bool traceChanges=false;
  void ReadConfiguration(){
@@ -101,11 +100,12 @@ struct Guitar {
  bool ReadButtons(ULONGLONG now,uint16_t* output){
   using namespace winrt::Windows::Gaming::Input;
   try{
-   if(!buttonsDevice || now-buttonsEnumeratedAt>=500){
-    buttonsEnumeratedAt=now;RawGameController found{nullptr};
+   if(now>=enumerateAfter){
+    enumerateAfter=now+100;RawGameController found{nullptr};
     for(auto const& candidate:RawGameController::RawGameControllers()){
      if(candidate.HardwareVendorId()==0x0E6F && candidate.HardwareProductId()==0x0248){found=candidate;break;}
     }
+    if(found)enumerateAfter=now+500;
     if(found!=buttonsDevice){
      buttonsDevice=found;labels.clear();
      if(buttonsDevice){
@@ -121,13 +121,18 @@ struct Guitar {
    if(!buttonsDevice)return false;
    buttonsDevice.GetCurrentReading(pressed,switches,axes);
    *output=xe::hid::riffmaster::MapButtons(labels.data(),pressed.data(),labels.size());return true;
-  }catch(winrt::hresult_error const& e){Trace("WGI error=%08X",static_cast<unsigned>(e.code().value));buttonsDevice=nullptr;return false;}
+  }catch(winrt::hresult_error const& e){Trace("WGI error=%08X",static_cast<unsigned>(e.code().value));buttonsDevice=nullptr;enumerateAfter=now+100;return false;}
  }
- bool ReadSensors(ULONGLONG now,xe::hid::riffmaster::FullState* output){
-  (void)now;
+ bool ReadSensors(xe::hid::riffmaster::FullState* output){
+  if(!input)return false;
   if(device && !(device->GetDeviceStatus()&GameInputDeviceConnected))device.Reset();
   ComPtr<IGameInputReading> reading;
-  const auto hr=input->GetCurrentReading(GameInputKindRawDeviceReport,nullptr,reading.GetAddressOf());
+  // Prefer the known receiver when a second controller is also active.
+  // Keep discovery as a fallback for systems without device-filtered reads.
+  auto hr=input->GetCurrentReading(GameInputKindRawDeviceReport,device.Get(),reading.GetAddressOf());
+  if(device && (FAILED(hr) || !reading)){
+   hr=input->GetCurrentReading(GameInputKindRawDeviceReport,nullptr,reading.ReleaseAndGetAddressOf());
+  }
   if(hr!=lastReading){Trace("reading=%08lX",static_cast<unsigned long>(hr));lastReading=hr;}
   if(FAILED(hr) || !reading)return false;
   ComPtr<IGameInputDevice> current;reading->GetDevice(current.GetAddressOf());
@@ -161,34 +166,31 @@ struct Guitar {
   if(input){hr=input->EnableOemDeviceSupport(0x0E6F,0x0248,0,0);Trace("oem=%08lX",static_cast<unsigned long>(hr));}
  }
  ~Guitar(){device.Reset();input.Reset();if(module)FreeLibrary(module);}
- bool Read(DWORD index,XINPUT_STATE* output){
-  if(index>=4 || !input || !Host().state || !EnsureApartment())return false;
+ bool Read(XINPUT_STATE* output){
+  if(!EnsureApartment())return false;
   ExclusiveLock lock(mutex);
   try{
-   const auto now=GetTickCount64();
-   // UI and guest calls share a short-lived snapshot; standard button reads
-   // never wait for a new extended sensor report to become available.
-   if(!pollValid || now-lastPoll>=4){
-    const auto started=GetTickCount64();
-    xe::hid::riffmaster::FullState freshSensors;
-    const bool sensorConnected=ReadSensors(now,&freshSensors);
+   using namespace std::chrono;
+   const auto stamp=static_cast<uint64_t>(duration_cast<microseconds>(
+       steady_clock::now().time_since_epoch()).count());
+   if(sample.Due(stamp)){
+    const auto now=stamp/1000;
     uint16_t buttons=0;
-    const bool buttonsConnected=ReadButtons(now,&buttons);
-    pollValid=buttonsConnected || sensorConnected;lastPoll=now;
-    if(!pollValid)return false;
-    if(sensorConnected){sensors=freshSensors;lastSensorAt=now;}
-    cached={};
-    if(lastSensorAt && now-lastSensorAt<=250){cached.whammy=sensors.whammy;cached.tilt=sensors.tilt;}
-    cached.buttons=(sensorConnected?freshSensors.buttons:0)|buttons;
-    const auto elapsed=GetTickCount64()-started;
-    const auto rawTilt=cached.tilt;
-    cached.tilt=xe::hid::riffmaster::ApplyTiltGain(rawTilt,tiltGain);
-    if((traceChanges && (cached.buttons!=previous.buttons || cached.whammy!=previous.whammy || cached.tilt!=previous.tilt)) || now-lastLog>=1000 || elapsed>=20){
-     Trace("state buttons=%04X whammy=%d tilt=%d sensors=%d standard=%d poll_ms=%llu tilt_raw=%d",cached.buttons,cached.whammy,cached.tilt,sensorConnected,buttonsConnected,static_cast<unsigned long long>(elapsed),rawTilt);lastLog=now;
+    const bool standard=ReadButtons(now,&buttons);
+    xe::hid::riffmaster::FullState sensors;
+    const bool raw=ReadSensors(&sensors);
+    sample.Update(stamp,standard,buttons,raw?&sensors:nullptr,tiltGain);
+    const auto& current=sample.state;
+    if(traceChanges && (current.buttons!=previous.buttons ||
+          current.whammy!=previous.whammy || current.tilt!=previous.tilt ||
+          now-lastLog>=1000)){
+     Trace("state buttons=%04X whammy=%d tilt=%d sensors=%d standard=%d",
+           current.buttons,current.whammy,current.tilt,raw,standard);
+     lastLog=now;
     }
    }
-   auto const& currentState=cached;
-   // Read each raw payload even when the high-level timestamp is unchanged.
+   if(!sample.connected)return false;
+   auto const& currentState=sample.state;
    if(currentState.buttons!=previous.buttons || currentState.whammy!=previous.whammy || currentState.tilt!=previous.tilt){++packet;previous=currentState;}
    if(output){
     *output={};output->dwPacketNumber=packet;
@@ -197,11 +199,11 @@ struct Guitar {
     output->Gamepad.sThumbRY=currentState.tilt;
    }
    return true;
-  }catch(...){device.Reset();pollValid=false;return false;}
+  }catch(...){device.Reset();sample={};return false;}
  }
 };
 Guitar& Instrument(){static Guitar guitar;return guitar;}
-xe::hid::riffmaster::SlotLayout Layout(){
+xe::hid::riffmaster::SlotLayout Layout(XINPUT_STATE* snapshot=nullptr){
  static SRWLOCK mutex=SRWLOCK_INIT;
  static xe::hid::riffmaster::SlotLayout layout;
  static ULONGLONG sampledAt=0;
@@ -212,7 +214,7 @@ xe::hid::riffmaster::SlotLayout Layout(){
   nativeMask=0;sampledAt=now;
   for(DWORD i=0;i<4;++i){XINPUT_STATE state{};if(Host().state && Host().state(i,&state)==ERROR_SUCCESS)nativeMask|=1u<<i;}
  }
- const bool guitar=Instrument().Read(0,nullptr);
+ const bool guitar=Instrument().Read(snapshot);
  auto next=xe::hid::riffmaster::PlanSlots(nativeMask,guitar,layout);
  if(next.guitar!=layout.guitar || next.native!=layout.native){
   Trace("layout guitar=%d native=%d,%d,%d,%d",next.guitar,next.native[0],next.native[1],next.native[2],next.native[3]);layout=next;
@@ -223,8 +225,9 @@ xe::hid::riffmaster::SlotLayout Layout(){
 extern "C" DWORD WINAPI RiffGetState(DWORD index,XINPUT_STATE* output){
  if(!output || index>=4)return ERROR_BAD_ARGUMENTS;
  try{
-  const auto layout=Layout();
-  if(layout.guitar==static_cast<int>(index))return Instrument().Read(index,output)?ERROR_SUCCESS:ERROR_DEVICE_NOT_CONNECTED;
+  XINPUT_STATE snapshot{};
+  const auto layout=Layout(&snapshot);
+  if(layout.guitar==static_cast<int>(index)){*output=snapshot;return ERROR_SUCCESS;}
   const int native=layout.native[index];
   return native>=0 && Host().state?Host().state(static_cast<DWORD>(native),output):ERROR_DEVICE_NOT_CONNECTED;
  }catch(...){return ERROR_DEVICE_NOT_CONNECTED;}
@@ -237,7 +240,6 @@ extern "C" DWORD WINAPI RiffGetCaps(DWORD index,DWORD flags,XINPUT_CAPABILITIES*
    const int native=layout.native[index];
    return native>=0 && Host().caps?Host().caps(static_cast<DWORD>(native),flags,output):ERROR_DEVICE_NOT_CONNECTED;
   }
-  if(!Instrument().Read(index,nullptr))return ERROR_DEVICE_NOT_CONNECTED;
   *output={};output->Type=XINPUT_DEVTYPE_GAMEPAD;output->SubType=XINPUT_DEVSUBTYPE_GUITAR;
   output->Flags=XINPUT_CAPS_WIRELESS;output->Gamepad.wButtons=0xF17F;
   output->Gamepad.sThumbRX=32767;output->Gamepad.sThumbRY=32767;

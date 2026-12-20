@@ -36,6 +36,13 @@ int main() {
   Write(control, "enabled=1\n");
   assert(beatles::ReadAudioDiagnosticConfig(control).queued_frames == 64);
   assert(!beatles::ReadAudioDiagnosticConfig(control).dedicated_xma_thread);
+  assert(!beatles::ReadAudioDiagnosticConfig(control).legacy_video);
+  Write(control, "enabled=1\nvideo_pacing=legacy\n");
+  assert(beatles::ReadAudioDiagnosticConfig(control).legacy_video);
+  Write(control, "enabled=0\nvideo_pacing=legacy\n");
+  assert(!beatles::ReadAudioDiagnosticConfig(control).legacy_video);
+  Write(control, "enabled=1\nvideo_pacing=bad\n");
+  assert(!beatles::ReadAudioDiagnosticConfig(control).enabled);
   Write(control, "enabled=1\ndecoder_thread=dedicated\n");
   assert(beatles::ReadAudioDiagnosticConfig(control).dedicated_xma_thread);
   for (const char* text : {"enabled=0\ndecoder_thread=dedicated\n",

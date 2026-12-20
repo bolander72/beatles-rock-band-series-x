@@ -14,7 +14,7 @@
 
 **Tilt is too difficult or too sensitive:** In LocalState `riffmaster-input.ini`, adjust `tilt_gain_percent` within 50–250 and reopen the app. Default is 150. TV/audio calibration is a different setting.
 
-**Notes feel early or late:** Run the game's calibration for the current TV/audio configuration. Mapping instruments does not measure that delay automatically.
+**Notes feel early or late** — Calibrate once for a consistent offset on the current TV and speakers. If timing gets worse as you play, leave calibration alone and follow the [long-session check](SERIES-X-AUDIT.md).
 
 **Intro won't skip immediately:** Press and release Menu/Start once after the animated intro begins. This build includes a reproduced fix for the host input gate waiting for a resting whammy axis to center. Console confirmation is tracked in the release notes; don't assume every unskippable startup segment is the same issue.
 

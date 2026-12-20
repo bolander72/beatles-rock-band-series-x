@@ -31,11 +31,27 @@ Copy-Item xenia-source/src/xenia/apu/audio_system.cc build/audio_pacing.original
 Copy-Item xenia-source/src/xenia/apu/audio_system.h build/audio_pacing.original.h
 python xenia-patches/prepare_audio_pacing.py xenia-source
 if($LASTEXITCODE){throw "Audio pacing source preparation failed"}
+python xenia-patches/prepare_frame_pacing.py xenia-source
+if($LASTEXITCODE){throw "Frame pacing source preparation failed"}
+python xenia-patches/prepare_pipeline_schedule.py xenia-source
+if($LASTEXITCODE){throw "Pipeline schedule preparation failed"}
 $vswhere="${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $vs=& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 $compile=@"
 @echo off
 call "$vs\VC\Auxiliary\Build\vcvarsall.bat" x64
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /EHsc /W4 /WX xenia-patches\frame_pacing_test.cc /Fe:build\frame-pacing-test.exe
+if errorlevel 1 exit /b 1
+build\frame-pacing-test.exe
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /EHsc /O2 /W4 /WX xenia-patches\pipeline_schedule_test.cc /Fe:build\pipeline-schedule-test.exe
+if errorlevel 1 exit /b 1
+build\pipeline-schedule-test.exe
+if errorlevel 1 exit /b 1
+python xenia-patches/test_submission.py --source xenia-source --compiler cl --work build/submission-tests
+if errorlevel 1 exit /b 1
+python xenia-patches/test_audio_registration.py --source xenia-source --compiler cl --work build/registration-tests
 if errorlevel 1 exit /b 1
 python xenia-patches/test_audio_lifetime.py --original build/audio_system.original.cc --patched xenia-source/src/xenia/apu/audio_system.cc --compiler cl --work build/lifetime-tests
 if errorlevel 1 exit /b 1
@@ -108,13 +124,13 @@ $preflightFailures=@()
 foreach($project in $projects){
   [xml]$description=Get-Content $project.FullName
   foreach($item in $description.SelectNodes("//*[local-name()='ClCompile' and @Include]")){
-    if($item.Include -notmatch '[\\/](console_accounts\.cc|App\.cpp|emulator_window\.cc|xam_ui\.cc|xma_decoder\.cc|audio_system\.cc)$'){continue}
+    if($item.Include -notmatch '[\\/](console_accounts\.cc|App\.cpp|emulator_window\.cc|xam_ui\.cc|xma_decoder\.cc|audio_system\.cc|xboxkrnl_audio\.cc|xboxkrnl_threading\.cc|xevent\.cc|xobject\.cc|xsemaphore\.cc)$'){continue}
     & $msbuild $project.FullName /t:ClCompile /p:Configuration=Release /p:Platform=x64 /p:BuildProjectReferences=false "/p:SelectedFiles=$($item.Include)" /verbosity:minimal
     if($LASTEXITCODE -ne 0){$preflightFailures += $item.Include}
     ++$preflightCount
   }
 }
-if($preflightCount -ne 6){throw 'Expected all six changed integration units to compile'}
+if($preflightCount -ne 11){throw 'Expected all eleven changed integration units to compile'}
 if($preflightFailures.Count){throw "Native account preflight failed: $($preflightFailures -join ', ')"}
 Set-Location $root
 python xenia-patches/archive_source.py xenia-source xenia-artifacts/corresponding-source.tar.gz
@@ -128,7 +144,7 @@ Set-Location $root
 # Repack to include the explicitly loaded input DLL even if the VS packager
 # omits an import library whose exports are all resolved dynamically.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::ExtractToDirectory("$root\xenia-source\build\uwp\release\Xenia-Netplay-0.6.0.17.appx","$root\full-layout")
+[IO.Compression.ZipFile]::ExtractToDirectory("$root\xenia-source\build\uwp\release\Xenia-Netplay-0.6.0.22.appx","$root\full-layout")
 $adapter=Get-ChildItem xenia-source/build/uwp -Recurse -Filter riffinput.dll | Where-Object {$_.FullName -match 'Release'} | Select-Object -First 1
 if(!$adapter){throw 'Built input adapter missing'}
 Copy-Item $adapter.FullName full-layout/riffinput.dll -Force
@@ -138,7 +154,7 @@ Copy-Item THIRD_PARTY_NOTICES.md full-layout/Licenses/Launcher/THIRD_PARTY_NOTIC
 Remove-Item -LiteralPath full-layout/AppxBlockMap.xml,full-layout/AppxSignature.p7x,'full-layout/[Content_Types].xml',full-layout/AppxMetadata/CodeIntegrity.cat -Force -ErrorAction SilentlyContinue
 $sdkRoot="${env:ProgramFiles(x86)}\Windows Kits\10"
 $sdk=Get-ChildItem "$sdkRoot\bin" -Directory | Where-Object {Test-Path "$($_.FullName)\x64\signtool.exe"} | Sort-Object {[version]$_.Name} -Descending | Select-Object -First 1
-$package="$root\xenia-artifacts\Beatles-Rock-Band-Launcher-0.6.0.17-x64.appx"
+$package="$root\xenia-artifacts\Beatles-Rock-Band-Launcher-0.6.0.22-x64.appx"
 & "$($sdk.FullName)\x64\makeappx.exe" pack /d full-layout /p $package /o /h SHA256
 if($LASTEXITCODE -ne 0){throw 'Package validation failed'}
 $cert=New-SelfSignedCertificate -Type Custom -Subject 'CN=XeniaRiffmasterLab' -KeyUsage DigitalSignature -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}') -NotAfter (Get-Date).AddYears(1)
@@ -150,9 +166,11 @@ Get-FileHash -Algorithm SHA256 $package | ForEach-Object {"$($_.Hash.ToLower()) 
 Copy-Item LICENSE,THIRD_PARTY_NOTICES.md xenia-artifacts/
 Copy-Item docs/INSTALL.md xenia-artifacts/INSTALL.md
 @"
-Beatles Rock Band Launcher 0.6.0.17, full source build.
+Beatles Rock Band Launcher 0.6.0.22, full source build.
 Upstream $upstream; patch $env:GITHUB_SHA.
-Full WGI buttons + native GameInput whammy/tilt; short polling snapshot; local shared log.
+Remembered title opens without scanning other game folders. Account and ownership checks retained.
+WGI buttons remain independent of GameInput sensors. Shared 2 ms active input snapshot.
+Normal-speed 48 kHz audio applies bounded queue feedback up to 750 ppm per voice.
 Audio unregister releases global region before waiting on callback; retiring slots cannot be reused.
 Audio clients are value initialized; callbacks refreshed under lifetime lock; pump deadline reset on reuse.
 UI suppresses guitar analog sensors only in frontend navigation; guest retains full whammy/tilt.
@@ -164,7 +182,11 @@ Audio capacity is leased per actual submitted frame; callbacks that return empty
 Rejected XAudio2 buffers return their slot; opt-in worker counters expose empty or stuck callbacks.
 The Beatles launcher uses inline XMA decoding; an explicit diagnostic decoder_thread=dedicated permits comparison.
 Fractional audio deadlines preserve the cadence of 256 samples at 48 kHz; the previous 5333 us truncation matches measured growing queue delay.
-Story save/reopen succeeded on version 14; version 16 played chapters with sound, but reported gradual drift and startup stutter. Version 17 requires console verification.
+Story save/reopen succeeded on version 14; version 16 played chapters with sound, but reported gradual drift and startup stutter. Version 18 can still start silently.
+Version 22 limits background pipeline creation, promotes requested draws and allows ready primary command lists to submit during unrelated builds. Console validation pending.
+Version 20 schedules 60 Hz vblanks against fixed deadlines at 1x on Xbox. Frame timing requires console verification.
+Version 19 publishes the guest render handle before the first callback can run. Startup reliability requires console verification.
+Opt-in diagnostics observe the audio worker's multiple-object waits without probing the targets or suspending the worker during an observed wait.
 Opt-in independent heartbeat records current worker phase and atomic progress, including after the worker stops logging.
 Opt-in startup captures now detect 500 ms stalls, retain five-second spacing and at most three captures, and resume before writing private traces.
 Opt-in audio diagnostics export active calibration/settings and log queue depth once per second; default queue remains 64.
