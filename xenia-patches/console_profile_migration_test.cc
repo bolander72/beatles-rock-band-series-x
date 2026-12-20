@@ -1,4 +1,4 @@
-// BSD-3-Clause. Real temporary-file migration and interruption tests.
+// MIT. Real temporary-file migration and interruption tests.
 #include "console_profile_migration.h"
 #include <cassert>
 #include <chrono>

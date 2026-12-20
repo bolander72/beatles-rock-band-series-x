@@ -1,0 +1,62 @@
+name: Ubuntu installer
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/installer/**'
+      - 'tools/package_linux.py'
+      - 'tools/package_network.py'
+      - '.github/workflows/linux-setup.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install Tauri prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev desktop-file-utils xvfb x11-utils
+      - name: Test and build
+        working-directory: tools/installer
+        run: |
+          cargo test --locked --release
+          cargo build --locked --release
+      - name: Check the Linux window on a virtual display
+        run: |
+          xvfb-run -a bash -euc '
+            tools/installer/target/release/beatles-setup &
+            pid=$!
+            trap "kill $pid || true" EXIT
+            for attempt in {1..30}; do
+              kill -0 "$pid"
+              if xwininfo -root -tree | grep -q "The Beatles: Rock Band"; then exit 0; fi
+              sleep 1
+            done
+            exit 1'
+      - name: Get the pinned launcher when available
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/actions/runs/50218075859/artifacts" --jq '.artifacts[] | select(.name=="beatles-launcher-x64" and .expired==false) | .id' | grep -q '[0-9]'; then
+            gh run download 50218075859 --name beatles-launcher-x64 --dir incoming
+          else
+            echo "::notice::Launcher artifact unavailable. Only the executable will be built."
+          fi
+      - name: Verify packaged payload discovery
+        run: |
+          mkdir dist
+          exe=tools/installer/target/release/beatles-setup
+          if test -d incoming; then python3 tools/package_linux.py incoming dist "$exe"; fi
+          cp "$exe" dist/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ubuntu-setup-amd64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

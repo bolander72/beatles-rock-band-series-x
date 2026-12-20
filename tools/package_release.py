@@ -1,4 +1,4 @@
-"""Assemble the audited 0.6.0.13 install bundle; no game files. BSD-3-Clause."""
+"""Assemble the audited 0.6.0.13 install bundle; no game files. MIT."""
 import argparse
 import hashlib
 import importlib.util
@@ -66,7 +66,7 @@ def assemble(incoming, output):
     (folder / 'MICROSOFT-RUNTIME-NOTICE.txt').write_text(
         'Microsoft.VCLibs.140.00, version 14.0.33519.0, x64\n'
         'Copyright Microsoft Corporation. Supplied unmodified from the Windows SDK.\n'
-        'This Microsoft framework is governed by Microsoft software license terms, not the project BSD license.\n'
+        'This Microsoft framework is governed by Microsoft software license terms.\n'
         'Windows SDK and terms: https://developer.microsoft.com/en-us/windows/downloads/windows-sdk/\n')
     record = {
         'version': VERSION, 'display_name': 'The Beatles: Rock Band',

@@ -1,4 +1,4 @@
-// Synthetic metadata only; contains no game files. BSD-3-Clause.
+// Synthetic metadata only; contains no game files. MIT.
 #include "party_launch.h"
 #include <cassert>
 #include <cstdio>

@@ -1,4 +1,4 @@
-// BSD-3-Clause. Save ownership and failure boundaries with the Xenia manager API.
+// MIT. Save ownership and failure boundaries with the Xenia manager API.
 #include "console_profiles.h"
 #include <array>
 #include <cassert>

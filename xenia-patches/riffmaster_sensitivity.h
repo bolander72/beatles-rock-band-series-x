@@ -1,4 +1,4 @@
-// BSD-3-Clause. Positive guitar tilt gain; decoding stays unmodified.
+// MIT. Positive guitar tilt gain; decoding stays unmodified.
 #pragma once
 #include <cstdint>
 namespace xe::hid::riffmaster {

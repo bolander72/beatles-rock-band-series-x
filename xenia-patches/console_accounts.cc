@@ -1,4 +1,4 @@
-// BSD-3-Clause. Windows/Xbox account selection; saves remain local and offline.
+// MIT. Windows/Xbox account selection; saves remain local and offline.
 #define NOMINMAX
 #include <windows.h>
 #include "console_accounts.h"

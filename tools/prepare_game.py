@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package a user's extracted game for local Device Portal transfer. BSD-3-Clause."""
+"""Package a user's extracted game for local Device Portal transfer. MIT."""
 import argparse
 import hashlib
 import json

@@ -1,4 +1,4 @@
-// BSD-3-Clause. Transactional, one-use calibration repair before guest startup.
+// MIT. Transactional, one-use calibration repair before guest startup.
 #pragma once
 #include "calibration_restore.h"
 #include "console_profiles.h"

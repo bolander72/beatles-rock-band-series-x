@@ -1,4 +1,4 @@
-// BSD-3-Clause. Guard and crash-recovery decisions, synthetic calibration only.
+// MIT. Guard and crash-recovery decisions, synthetic calibration only.
 #include "calibration_restore.h"
 #include <cassert>
 #include <iostream>

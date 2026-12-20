@@ -1,4 +1,4 @@
-// BSD-3-Clause. Local save ownership; this does not authenticate Xbox Live.
+// MIT. Local save ownership; this does not authenticate Xbox Live.
 #pragma once
 #include <cstdint>
 #include <istream>

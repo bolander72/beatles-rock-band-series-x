@@ -1,4 +1,4 @@
-// BSD-3-Clause. Actual filesystem checks for opt-in calibration diagnostics.
+// MIT. Actual filesystem checks for opt-in calibration diagnostics.
 #include "audio_diagnostics.h"
 #include <cassert>
 #include <iostream>
