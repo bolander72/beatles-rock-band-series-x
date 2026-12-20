@@ -866,6 +866,78 @@ footer small {
     padding: 0;
   }
 }
+/* The record and accents settle after one short entrance. */
+@media (prefers-reduced-motion: no-preference) {
+  .glint {
+    animation: follow-stripe 4s linear;
+  }
+  .vinyl {
+    animation: slide-record 1.6s 0.25s cubic-bezier(0.22, 0.8, 0.32, 1) backwards;
+  }
+  .star {
+    animation: twinkle 1.15s ease-in-out;
+  }
+  .star.a {
+    animation-delay: 0.35s;
+  }
+  .star.b {
+    animation-delay: 0.65s;
+  }
+  .star.d {
+    animation-delay: 2.25s;
+  }
+  .star.c {
+    animation-delay: 2.55s;
+  }
+}
+
+@keyframes follow-stripe {
+  from {
+    stroke-dashoffset: 64;
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 0.44;
+  }
+  to {
+    stroke-dashoffset: -1000;
+    opacity: 0;
+  }
+}
+@keyframes slide-record {
+  from {
+    transform: translateX(-12%) rotate(-16deg);
+  }
+  to {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+@keyframes twinkle {
+  35% {
+    scale: 0.72;
+    rotate: -10deg;
+    opacity: 0.6;
+  }
+  68% {
+    scale: 1.1;
+    rotate: 5deg;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .album {
+    pointer-events: auto;
+  }
+  .vinyl {
+    transition: translate 0.65s ease, rotate 0.65s ease;
+  }
+  .album:hover .vinyl {
+    translate: 3% 0;
+    rotate: 6deg;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     scroll-behavior: auto;

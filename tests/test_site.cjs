@@ -37,14 +37,37 @@ const base = process.argv[2] || 'http://127.0.0.1:8000/';
         ['.sleeve', '.vinyl'].map((selector) => {
           const element = document.querySelector(selector);
           return [element.offsetWidth, element.offsetHeight];
-        }),
+        })
       );
       assert.equal(sleeve[0], sleeve[1]);
       assert.equal(vinyl[0], vinyl[1]);
       assert(vinyl[0] > 0 && vinyl[0] < sleeve[0]);
-      const resolution = await page.locator('.sleeve img').evaluate((img) =>
-        Math.min(img.naturalWidth, img.naturalHeight),
+      const art = page.locator('.art');
+      assert.equal(await art.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const effects = await art.evaluate((el) =>
+        el.getAnimations({ subtree: true }).map(({ animationName, effect }) => ({
+          name: animationName,
+          end: effect.getComputedTiming().endTime,
+        }))
       );
+      assert.deepEqual(effects.map((e) => e.name).sort(), [
+        'follow-stripe',
+        'slide-record',
+        'twinkle',
+        'twinkle',
+        'twinkle',
+        'twinkle',
+      ]);
+      assert(
+        effects.every((e) => e.end <= 5000),
+        'Hero effects should settle within five seconds'
+      );
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      assert.equal(await art.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
+      const resolution = await page
+        .locator('.sleeve img')
+        .evaluate((img) => Math.min(img.naturalWidth, img.naturalHeight));
       assert(resolution >= 2 * sleeve[0], 'Provide enough cover detail for a 2x display');
       assert.deepEqual(await page.locator('#contribute .links a').allTextContents(), [
         'Read the agent guide',
